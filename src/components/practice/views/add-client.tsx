@@ -9,7 +9,7 @@ import { useAuth } from "@/components/auth-provider";
 import { PracticePageHeader } from "@/components/practice/page-header";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { SUPPORT_EMAIL } from "@/config/contact";
-import { FREE_CLIENT_LIMIT, isSubscriptionRequired } from "@/config/practice";
+import { FREE_CLIENT_LIMIT } from "@/config/practice";
 import { siteConfig } from "@/config/site";
 import { ADD_CLIENT_PREMIUM_HREF } from "@/constants/routes";
 import { fetchAuthedCoachProfile, fetchClientList } from "@/lib/api/practice";
@@ -28,7 +28,7 @@ export function AddClientView() {
   const [attempt, setAttempt] = useState(0);
   const [countryCd, setCountryCd] = useState("IN");
   const [clientLimitHit, setClientLimitHit] = useState(false);
-  const required = isSubscriptionRequired();
+  const required = !!session?.subscriptionRequired;
   const paid = session?.premiumPaid;
   const allowed = !clientLimitHit && (!required || paid === true);
 

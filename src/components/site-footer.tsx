@@ -10,13 +10,14 @@ import {
   SUPPORT_HOURS,
 } from "@/config/contact";
 import { env } from "@/config/env";
-import { isSubscriptionRequired } from "@/config/practice";
 import { siteConfig } from "@/config/site";
 import { FOOTER_SOCIALS, PARENT_COMPANY } from "@/constants/footer";
 
-export function SiteFooter() {
-  const showSubscriptionPlans = isSubscriptionRequired();
-
+export function SiteFooter({
+  showSubscriptionPlans,
+}: {
+  showSubscriptionPlans: boolean;
+}) {
   return (
     <div className="mc-public">
       <footer className="footer">

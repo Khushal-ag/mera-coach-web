@@ -6,6 +6,7 @@ import type {
   CoachSuggestedPromo,
   ConfirmPremiumOrderInput,
   CreatePremiumOrderInput,
+  RegisterOrderInput,
 } from "@/types/premium";
 
 import { apiFetch } from "@/lib/api/client";
@@ -13,7 +14,7 @@ import { pick } from "@/lib/api/normalize";
 
 function normalizeCatalog(raw: unknown): CoachPremiumCatalog {
   if (!raw || typeof raw !== "object") {
-    return { plans: [], promo: null };
+    return { plans: [], promo: null, subscriptionRequired: true };
   }
   const root = raw as Record<string, unknown>;
   const plansRaw = (pick<unknown[]>(root, "plans", "Plans") ?? []) as unknown[];
@@ -51,7 +52,10 @@ function normalizeCatalog(raw: unknown): CoachPremiumCatalog {
     Array.isArray(featuresRaw) ?
       featuresRaw.map((f) => String(f).trim()).filter(Boolean)
     : undefined;
-  return { plans, promo, features };
+  // An API that does not say so is treated as requiring payment, the safe side.
+  const subscriptionRequired =
+    pick(root, "subscriptionRequired", "SubscriptionRequired") !== false;
+  return { plans, promo, features, subscriptionRequired };
 }
 
 function normalizeOrder(raw: unknown): CoachPremiumOrder | null {
@@ -93,6 +97,19 @@ export async function createPremiumOrder(body: CreatePremiumOrderInput) {
   const response = await apiFetch<unknown>("/Coach/premium-order", {
     method: "POST",
     body: JSON.stringify(body),
+  });
+  return {
+    ...response,
+    responseObj: normalizeOrder(response.responseObj),
+  } satisfies GenericResponse<CoachPremiumOrder>;
+}
+
+/** Registration step 1 of 2: stores the form and opens a Razorpay order. No account exists until the payment is confirmed. */
+export async function createRegistrationOrder(body: RegisterOrderInput) {
+  const response = await apiFetch<unknown>("/Coach/register-order", {
+    method: "POST",
+    body: JSON.stringify(body),
+    skipAuth: true,
   });
   return {
     ...response,

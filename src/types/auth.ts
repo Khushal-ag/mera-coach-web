@@ -13,6 +13,8 @@ export type CoachLoginResult = {
   mobile?: string;
   profileUrl?: string;
   validUpto?: string;
+  /** The API's own setting: whether plans exist for this deployment. */
+  subscriptionRequired?: boolean;
   countryCd?: string;
   userName?: string;
   userType?: string;

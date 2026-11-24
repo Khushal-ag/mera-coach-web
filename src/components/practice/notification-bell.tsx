@@ -20,13 +20,11 @@ import {
 } from "@/lib/api/notifications";
 import { notificationHref, timeAgo } from "@/lib/notification-link";
 import { actionLabel, splitBody } from "@/lib/notification-presentation";
-import { premiumHref } from "@/lib/premium-link";
 import { cn } from "@/lib/utils";
 
 const GROUP_ICON: Record<string, string> = {
   LEADS_CLIENTS: "fas fa-users",
   BUSINESS: "fas fa-briefcase",
-  SUBSCRIPTION: "fas fa-award",
   FEEDBACK: "fas fa-comment-dots",
 };
 
@@ -34,7 +32,6 @@ const GROUP_HINT: Record<string, string> = {
   LEADS_CLIENTS:
     "New leads waiting, client check-ups due, incomplete client profiles",
   BUSINESS: "Packages, events, gallery and success stories",
-  SUBSCRIPTION: "Reminders before your plan ends",
   FEEDBACK: "Feedback received and clients you have not asked yet",
 };
 
@@ -151,12 +148,7 @@ export function NotificationBell({
         .catch(() => undefined);
     }
     setOpen(false);
-    // The checkout page needs to know which coach is paying.
-    router.push(
-      item.route === "premium" ?
-        premiumHref(coach)
-      : notificationHref(item.route, item.refCode),
-    );
+    router.push(notificationHref(item.route, item.refCode));
   }
 
   async function toggleRead(item: AppNotification) {

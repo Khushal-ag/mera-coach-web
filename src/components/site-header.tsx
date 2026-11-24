@@ -8,7 +8,6 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { useAuth } from "@/components/auth-provider";
-import { isSubscriptionRequired } from "@/config/practice";
 import { siteConfig } from "@/config/site";
 import { premiumHref } from "@/lib/premium-link";
 
@@ -88,7 +87,7 @@ export function SiteHeader() {
   }
 
   const signedIn = hydrated && ready && !!session;
-  const showPremium = isSubscriptionRequired();
+  const showPremium = !!session?.subscriptionRequired;
 
   useEffect(() => {
     if (!open) return;
@@ -179,7 +178,7 @@ export function SiteHeader() {
                   href={siteConfig.links.register}
                   className="btn btn-primary"
                 >
-                  <i className="fas fa-user-plus" /> Join Free
+                  <i className="fas fa-user-plus" /> Register
                 </Link>
               </>
             }
@@ -267,7 +266,7 @@ export function SiteHeader() {
               className="btn btn-primary"
               onClick={close}
             >
-              <i className="fas fa-user-plus" aria-hidden /> Join Free
+              <i className="fas fa-user-plus" aria-hidden /> Register
             </Link>
             <Link
               href={siteConfig.links.register}

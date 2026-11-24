@@ -264,7 +264,7 @@ export function LoginForm() {
               <p className="lg-register-link">
                 New to Mera Coach?{" "}
                 <a href={siteConfig.links.register}>
-                  Create a free account <i className="fas fa-arrow-right" />
+                  Create an account <i className="fas fa-arrow-right" />
                 </a>
               </p>
             </div>

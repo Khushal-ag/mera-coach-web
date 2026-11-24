@@ -96,7 +96,7 @@ export function PremiumActiveView({
   const daysLeft = validity?.daysLeft ?? null;
   const daysBadge =
     daysLeft != null ?
-      daysLeft > 0 ? `${daysLeft} days remaining`
+      daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? "day" : "days"} remaining`
       : daysLeft === 0 ? "Expires today"
       : "Expired"
     : null;

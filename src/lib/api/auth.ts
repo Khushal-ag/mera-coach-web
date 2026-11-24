@@ -1,7 +1,6 @@
 import type { CoachSession } from "@/lib/auth/types";
 import type { CoachLoginInput, CoachLoginResult } from "@/types/auth";
 
-import { isSubscriptionRequired } from "@/config/practice";
 import { apiFetch } from "@/lib/api/client";
 import { firstApiError, isApiSuccess } from "@/lib/api/normalize";
 import { ApiRequestError } from "@/lib/api/types";
@@ -59,7 +58,7 @@ export async function loginCoach(
     }
 
     saveSession(session);
-    if (isSubscriptionRequired()) {
+    if (session.subscriptionRequired) {
       void ensurePremiumStatus().catch(() => undefined);
     }
     return { error: null, session };

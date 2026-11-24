@@ -9,6 +9,7 @@ import type {
   CoachRegisterInput,
   CoachRegisterResult,
 } from "@/types/coach";
+import type { ConfirmRegistrationInput } from "@/types/premium";
 
 import { apiFetch } from "@/lib/api/client";
 import { pick } from "@/lib/api/normalize";
@@ -221,11 +222,24 @@ function normalizeRegisterResult(raw: unknown): CoachRegisterResult | null {
   };
 }
 
-/** Creates the account. The API e-mails the first password and returns a short-lived upload token. */
-export async function registerCoach(body: CoachRegisterInput) {
-  const response = await apiFetch<unknown>("/Coach/save", {
+/** Free registration, used only while the API runs without subscriptions: creates the account with no payment. */
+export async function registerCoachFree(body: CoachRegisterInput) {
+  const response = await apiFetch<unknown>("/Coach/register", {
     method: "POST",
-    body: JSON.stringify({ coachId: 0, ...body }),
+    body: JSON.stringify(body),
+    skipAuth: true,
+  });
+  return {
+    ...response,
+    responseObj: normalizeRegisterResult(response.responseObj),
+  } satisfies GenericResponse<CoachRegisterResult>;
+}
+
+/** Registration step 2 of 2, after Checkout: the API creates the account, e-mails the first password and returns a short-lived upload token. */
+export async function confirmRegistration(body: ConfirmRegistrationInput) {
+  const response = await apiFetch<unknown>("/Coach/register-confirm", {
+    method: "POST",
+    body: JSON.stringify(body),
     skipAuth: true,
   });
   return {

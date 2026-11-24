@@ -1,14 +1,13 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import type { CoachCatalogPlan, CoachSuggestedPromo } from "@/types/premium";
 
 import { PremiumCheckoutAuth } from "@/components/premium-checkout-auth";
 import { PremiumPlansSkeleton } from "@/components/skeletons/premium-plans-skeleton";
-import { isSubscriptionRequired } from "@/config/practice";
 import { siteConfig } from "@/config/site";
 import { fetchPremiumPlans, firstApiError, isApiSuccess } from "@/lib/api";
+import { loadPlanCatalog } from "@/lib/api/plan-catalog";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata = publicPageMetadata({
@@ -27,12 +26,12 @@ type SearchParams = Promise<{
   reason?: string;
 }>;
 
-export default function PremiumPage({
+export default async function PremiumPage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  if (!isSubscriptionRequired()) {
+  if (!(await loadPlanCatalog()).subscriptionRequired) {
     redirect(siteConfig.links.dashboard);
   }
 
@@ -136,11 +135,6 @@ async function PremiumCatalog({
         initialCoachCode={initialCoachCode}
         initialCoachName={initialCoachName}
       />
-      <p className="rg-card-foot" style={{ marginTop: 24 }}>
-        Pay Now in the app opens checkout for your account. On the web, sign in
-        first. New here?{" "}
-        <Link href={siteConfig.links.register}>Start as a Coach</Link>.
-      </p>
     </div>
   );
 }

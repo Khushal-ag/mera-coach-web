@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 
 import { useAuth } from "@/components/auth-provider";
 import { NotificationBell } from "@/components/practice/notification-bell";
-import { isSubscriptionRequired } from "@/config/practice";
 import { siteConfig } from "@/config/site";
 import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 import { fetchAuthedCoachProfile } from "@/lib/api/practice";
@@ -116,7 +115,7 @@ export function PracticeShell({ children }: { children: React.ReactNode }) {
   }, [open]);
 
   useEffect(() => {
-    if (!session || !isSubscriptionRequired()) return;
+    if (!session) return;
     let cancelled = false;
     void ensurePremiumStatus()
       .then((value) => {
@@ -170,7 +169,7 @@ export function PracticeShell({ children }: { children: React.ReactNode }) {
   const name = freshName || session.fullName || "Coach";
   const mark = initials(name, { fallback: "C" });
   const photo = resolveMediaUrl(freshPhoto || session.profileUrl);
-  const subscriptionOn = isSubscriptionRequired();
+  const subscriptionOn = !!session.subscriptionRequired;
   const validityInfo =
     subscriptionOn ?
       describeValidity(freshValidUpto ?? session.validUpto)
@@ -179,10 +178,9 @@ export function PracticeShell({ children }: { children: React.ReactNode }) {
     validityInfo?.dateLabel || (subscriptionOn ? session.validUpto || "" : "");
   const validityTone = validityInfo?.tone ?? "ok";
   const needsRenewal =
-    validityTone !== "ok" && isSubscriptionRequired() && !!validityInfo;
+    validityTone !== "ok" && subscriptionOn && !!validityInfo;
 
-  const onFreePlan =
-    isSubscriptionRequired() && (paid ?? session.premiumPaid) === false;
+  const onFreePlan = subscriptionOn && (paid ?? session.premiumPaid) === false;
   const premiumLink = premiumHref(session);
 
   const nav = (

@@ -12,7 +12,6 @@ import type { ProductBrandOption } from "@/types/showcase";
 
 import { useAuth } from "@/components/auth-provider";
 import { env } from "@/config/env";
-import { isSubscriptionRequired } from "@/config/practice";
 import { usePinLocationLookup } from "@/hooks/use-pin-location-lookup";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 import { updateCoachMedia } from "@/lib/api/coach";
@@ -28,7 +27,7 @@ import {
 } from "@/lib/api/practice";
 import { fetchProductBrands } from "@/lib/api/showcase";
 import { refreshPremiumStatus } from "@/lib/auth/premium-status";
-import { saveSession } from "@/lib/auth/session";
+import { getSession, saveSession } from "@/lib/auth/session";
 import {
   fileToBase64DataUrl,
   validateRegisterImage,
@@ -251,7 +250,7 @@ export function useProfileEditor() {
 
   useEffect(() => {
     let cancelled = false;
-    const subscriptionOn = isSubscriptionRequired();
+    const subscriptionOn = !!getSession()?.subscriptionRequired;
     void Promise.all([
       fetchAuthedCoachProfile(),
       subscriptionOn ?

@@ -11,8 +11,6 @@ type AppHandoffCtaProps = {
   autoRedirectMs?: number;
   /** Supporting copy under the button. */
   hint?: string;
-  /** Additional tip for refreshing or accessing the app. */
-  refreshTip?: string;
   className?: string;
 };
 
@@ -24,7 +22,6 @@ export function AppHandoffCta({
   href,
   autoRedirectMs = 2800,
   hint,
-  refreshTip,
   className,
 }: AppHandoffCtaProps) {
   const [attempted, setAttempted] = useState(false);
@@ -56,15 +53,6 @@ export function AppHandoffCta({
         <p className="mt-3 text-sm leading-relaxed font-medium text-ink-muted">
           {hint}
         </p>
-      : null}
-      {refreshTip ?
-        <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-line/60 bg-paper-elevated px-3 py-2 text-left text-xs text-ink-muted">
-          <i
-            className="fas fa-info-circle shrink-0 text-mc-secondary"
-            aria-hidden="true"
-          />
-          <span>{refreshTip}</span>
-        </div>
       : null}
       {autoRedirectMs > 0 ?
         <p className="mt-3 text-xs text-ink-muted">

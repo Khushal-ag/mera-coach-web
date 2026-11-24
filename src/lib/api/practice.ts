@@ -400,7 +400,13 @@ export async function fetchCoachPremiumOffer(): Promise<CoachPremiumOffer> {
           "",
       ).trim() || undefined;
   }
-  return { isPaid, planName, subscription };
+  return {
+    isPaid,
+    subscriptionRequired:
+      pick(raw, "subscriptionRequired", "SubscriptionRequired") === true,
+    planName,
+    subscription,
+  };
 }
 
 export async function fetchCoachPaymentHistory(): Promise<

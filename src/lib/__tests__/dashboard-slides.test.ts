@@ -14,6 +14,7 @@ const base: SlideInput = {
   packageCount: 2,
   postCounts: { gallery: 4, event: 1, success: 1 },
   validity: { dateLabel: "1 Jan 2030", tone: "ok", daysLeft: 400 },
+  subscriptionRequired: true,
   profileHref: "/coach/abc",
 };
 
@@ -50,6 +51,23 @@ describe("buildDashboardSlides", () => {
   test("waiting enquiries and due check-ups are surfaced", () => {
     expect(ids({ openLeadCount: 2 })).toContain("leads");
     expect(ids({ dueCount: 1 })).toContain("due");
+  });
+
+  test("the renewal slide needs subscriptions on and says day or days", () => {
+    const soon = (daysLeft: number) => ({
+      dateLabel: "2 Dec 2026",
+      tone: "soon" as const,
+      daysLeft,
+    });
+    expect(
+      ids({ validity: soon(5), subscriptionRequired: false }),
+    ).not.toContain("renew");
+    const text = (daysLeft: number) =>
+      buildDashboardSlides({ ...base, validity: soon(daysLeft) }).find(
+        (slide) => slide.id === "renew",
+      )?.em;
+    expect(text(1)).toBe("in 1 day");
+    expect(text(5)).toBe("in 5 days");
   });
 
   test("never more than the configured maximum", () => {

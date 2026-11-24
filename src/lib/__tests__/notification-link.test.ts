@@ -8,7 +8,6 @@ describe("notificationHref", () => {
     expect(notificationHref("packages")).toBe("/dashboard/packages");
     expect(notificationHref("posts")).toBe("/dashboard/events");
     expect(notificationHref("reviews")).toBe("/dashboard/reviews");
-    expect(notificationHref("premium")).toBe("/premium");
   });
 
   it("opens a client by code, or the client list without one", () => {

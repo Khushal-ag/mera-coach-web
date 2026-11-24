@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { SUPPORT_EMAIL } from "@/config/contact";
-import { FREE_CLIENT_LIMIT, isSubscriptionRequired } from "@/config/practice";
+import { FREE_CLIENT_LIMIT } from "@/config/practice";
 import { ADD_CLIENT_PREMIUM_HREF } from "@/constants/routes";
 import { resolveAddClientAccess } from "@/lib/add-client-access";
 import { fetchClientList } from "@/lib/api/practice";
@@ -25,7 +25,21 @@ export function useOpenAddClient() {
 
   const openAddClient = useCallback(async () => {
     setError(null);
-    if (!isSubscriptionRequired()) {
+    let required = getSession()?.subscriptionRequired;
+    if (typeof required !== "boolean") {
+      try {
+        await ensurePremiumStatus();
+      } catch (err) {
+        setError(
+          err instanceof Error ?
+            err.message
+          : "Could not check your account. Try again.",
+        );
+        return;
+      }
+      required = getSession()?.subscriptionRequired;
+    }
+    if (!required) {
       const coachCode = getSession()?.coachCode?.trim();
       if (!coachCode) {
         setError("Sign in required.");

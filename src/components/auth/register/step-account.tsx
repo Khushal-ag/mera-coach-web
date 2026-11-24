@@ -3,6 +3,7 @@
 import type { RegisterFormController } from "./use-register-form";
 
 import { MenuSelect } from "@/components/ui/menu-select";
+import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 export function RegisterAccountStep({
@@ -24,9 +25,14 @@ export function RegisterAccountStep({
     setEmail,
     referrerMobile,
     setReferrerMobile,
+    agreed,
+    setAgreed,
+    termsShake,
     fieldClass,
     clearInvalid,
-    continueFromStep1,
+    paymentRequired,
+    busy,
+    continueFromForm,
   } = form;
   return (
     <div
@@ -39,16 +45,30 @@ export function RegisterAccountStep({
         </div>
         <div>
           <h2>Create Your Account</h2>
-          <p>Quick setup, your account is ready instantly</p>
+          <p>
+            {paymentRequired ?
+              "One short form, then choose a plan and pay"
+            : "One short form and your account is ready"}
+          </p>
         </div>
         <span className="rg-required-note">* Required</span>
       </div>
       <div className="rg-info-note">
         <i className="fas fa-envelope-open-text" />
         <div>
-          <strong>We&apos;ll email your login password.</strong> Once
-          registered, you can complete the remaining profile details after
-          logging in.
+          {paymentRequired ?
+            <>
+              <strong>
+                Your account is created once your payment goes through.
+              </strong>{" "}
+              We&apos;ll then email your login password. The rest of your
+              profile is optional and can be filled in any time.
+            </>
+          : <>
+              <strong>We&apos;ll email your login password.</strong> The rest of
+              your profile is optional and can be filled in any time.
+            </>
+          }
         </div>
       </div>
       <div className="rg-grid">
@@ -151,15 +171,46 @@ export function RegisterAccountStep({
             Coach, enter their mobile
           </span>
         </div>
+        <div className="rg-field rg-col-full">
+          <label
+            className={cn("rg-check-label", termsShake ? "rg-shake" : "")}
+            id="rgTermsLabel"
+          >
+            <input
+              type="checkbox"
+              id="rgTerms"
+              checked={agreed}
+              onChange={(event) => setAgreed(event.target.checked)}
+            />
+            <span className="rg-checkbox" />
+            <span>
+              I agree to the{" "}
+              <a href={siteConfig.links.terms}>Terms of Service</a> and{" "}
+              <a href={siteConfig.links.privacy}>Privacy Policy</a> of Mera
+              Coach.
+            </span>
+          </label>
+        </div>
       </div>
       <div className="rg-nav rg-nav-right">
         <button
           type="button"
           className="btn rg-btn-register"
           id="rgRegisterBtn"
-          onClick={() => void continueFromStep1()}
+          disabled={busy}
+          aria-busy={busy}
+          onClick={() => void continueFromForm()}
         >
-          <i className="fas fa-user-plus" /> Register Now & Continue{" "}
+          <i
+            className={
+              paymentRequired ? "fas fa-credit-card" : "fas fa-user-plus"
+            }
+          />{" "}
+          {busy ?
+            "Please wait…"
+          : paymentRequired ?
+            "Continue to Payment"
+          : "Create Account"}{" "}
           <i className="fas fa-arrow-right" />
         </button>
       </div>

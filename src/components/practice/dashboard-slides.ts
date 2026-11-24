@@ -1,7 +1,6 @@
 import type { ValidityInfo } from "@/lib/validity";
 import type { CoachPost } from "@/types/showcase";
 
-import { isSubscriptionRequired } from "@/config/practice";
 import { siteConfig } from "@/config/site";
 import { DASHBOARD_CAROUSEL } from "@/constants/ui";
 
@@ -49,6 +48,8 @@ export type SlideInput = {
   packageCount: number | null;
   postCounts: PostCounts | null;
   validity: ValidityInfo | null | undefined;
+  /** False hides the plan-renewal slide: with subscriptions off nothing about plans is shown. */
+  subscriptionRequired: boolean;
   profileHref: string;
 };
 
@@ -66,18 +67,22 @@ export function buildDashboardSlides({
   packageCount,
   postCounts,
   validity,
+  subscriptionRequired,
   profileHref,
 }: SlideInput): Slide[] {
   const list: Slide[] = [];
   if (!ready || completion == null) return list;
-  if (validity && validity.tone !== "ok" && isSubscriptionRequired()) {
+  if (subscriptionRequired && validity && validity.tone !== "ok") {
     const expired = validity.tone === "expired";
     list.push({
       id: "renew",
       tone: 3,
       tag: { icon: "fas fa-crown", label: "Subscription" },
       title: expired ? "Your plan has" : "Your plan ends",
-      em: expired ? "expired" : `in ${validity.daysLeft} days`,
+      em:
+        expired ? "expired" : (
+          `in ${validity.daysLeft} ${validity.daysLeft === 1 ? "day" : "days"}`
+        ),
       text:
         expired ?
           "Renew to keep adding clients and keep your public page live."

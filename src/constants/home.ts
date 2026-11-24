@@ -76,7 +76,7 @@ export const COACH_CTA = {
   titleLines: ["Grow Your Coaching", "Business with Mera Coach"],
   description: `Join ${COACH_COUNT_TEXT} certified coaches who are growing their wellness practice, reaching more clients and building their personal brand on India's fastest growing coaching platform.`,
   perks: [
-    "Free business page / personal website",
+    "Business page / personal website",
     "Client management dashboard",
     "BMI & assessment tools",
     "Product recommendations",

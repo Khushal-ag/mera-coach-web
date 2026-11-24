@@ -12,7 +12,6 @@ import { ProfileCoverImage } from "@/components/coach-profile/profile-cover-imag
 import { ShareProfileButton } from "@/components/coach-profile/share-profile-button";
 import { ProfileCompletionCard } from "@/components/practice/profile-completion";
 import { SupportActions } from "@/components/practice/support-dialog";
-import { isSubscriptionRequired } from "@/config/practice";
 import { fetchMyPosts } from "@/lib/api/showcase";
 import { coachProfilePath } from "@/lib/coach/profile-path";
 import { resolveMediaUrl } from "@/lib/media/media-url";
@@ -158,6 +157,7 @@ export type ProfileOverviewProps = {
     coachCode?: string;
     coachId: number;
     premiumPaid?: boolean;
+    subscriptionRequired?: boolean;
   } | null;
   premiumLabel: string;
   premiumLink: string;
@@ -321,7 +321,7 @@ export function ProfileOverview({
             : "Share this page when you want someone to open your profile."}
           </p>
         </section>
-        {isSubscriptionRequired() ?
+        {session?.subscriptionRequired ?
           <SubscriptionCard
             validUpto={profile.validUpto}
             premiumLabel={premiumLabel}

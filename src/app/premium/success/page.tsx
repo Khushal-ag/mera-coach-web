@@ -8,10 +8,10 @@ import { AppHandoffCta } from "@/components/app-handoff-cta";
 import { PageBanner } from "@/components/marketing/page-banner";
 import { RefreshPremiumStatus } from "@/components/refresh-premium-status";
 import { AlertBanner } from "@/components/ui/alert-banner";
-import { isSubscriptionRequired } from "@/config/practice";
 import { siteConfig } from "@/config/site";
 import { fetchCoachProfile, isApiSuccess } from "@/lib/api";
-import { premiumPaidDeepLink } from "@/lib/app-deep-link";
+import { loadPlanCatalog } from "@/lib/api/plan-catalog";
+import { appHomeDeepLink } from "@/lib/app-deep-link";
 
 export const metadata: Metadata = {
   title: "Premium activated",
@@ -28,12 +28,12 @@ type SearchParams = Promise<{
   coachName?: string;
 }>;
 
-export default function PremiumSuccessPage({
+export default async function PremiumSuccessPage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  if (!isSubscriptionRequired()) {
+  if (!(await loadPlanCatalog()).subscriptionRequired) {
     redirect(siteConfig.links.dashboard);
   }
 
@@ -79,7 +79,7 @@ async function PremiumSuccessBody({
   const fromApp =
     Boolean(params.coachId && Number(params.coachId) > 0) ||
     Boolean(coachLabel);
-  const openAppHref = premiumPaidDeepLink();
+  const openAppHref = appHomeDeepLink();
 
   let coachDisplayName = params.coachName?.trim() || null;
   if (!coachDisplayName && (params.coachId || params.coachCode)) {
@@ -148,8 +148,7 @@ async function PremiumSuccessBody({
       <AppHandoffCta
         href={openAppHref}
         autoRedirectMs={fromApp ? 2800 : 0}
-        hint="Your premium membership is active. Open the Mera Coach app to start adding clients and access all coaching features."
-        refreshTip="Tip: If the app is already open, pull down on your profile screen to refresh your subscription status."
+        hint="Your plan is active. Open the Mera Coach app to keep adding clients and using all coaching features."
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">

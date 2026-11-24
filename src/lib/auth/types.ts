@@ -13,6 +13,8 @@ export type CoachSession = {
   validUpto?: string;
   /** Profile photo path/URL as returned by login (`profileUrl`). */
   profileUrl?: string;
+  /** From the API (login, then GET /Coach/premium): false means plans do not exist here and nothing about them is shown. */
+  subscriptionRequired?: boolean;
   /**
    * Cached GET /Coach/premium `isPaid`.
    * Undefined until the first load after login or session restore.\n   */

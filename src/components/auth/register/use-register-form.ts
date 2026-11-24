@@ -6,7 +6,7 @@ import type { MasterOption } from "@/lib/api/master";
 import type { CoachRegisterResult } from "@/types/coach";
 
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
-import { registerCoach, saveRegisteredCoachDetails } from "@/lib/api/coach";
+import { registerCoachFree, saveRegisteredCoachDetails } from "@/lib/api/coach";
 import { uploadDocument } from "@/lib/api/document";
 import {
   fetchLocationByPin,
@@ -21,8 +21,11 @@ import {
 } from "@/lib/media/image-file";
 
 /** State and actions for the coach registration flow. The step components only render. */
-export function useRegisterForm(categories: MasterOption[]) {
-  const [step, setStep] = useState(0);
+export function useRegisterForm(
+  categories: MasterOption[],
+  paymentRequired: boolean,
+) {
+  const [step, setStep] = useState(1);
   useScrollTopOnChange(step);
   const [alert, setAlert] = useState("");
   const [invalid, setInvalid] = useState<string | null>(null);
@@ -135,6 +138,16 @@ export function useRegisterForm(categories: MasterOption[]) {
       }
     }
 
+    if (!agreed) {
+      setAlert(
+        "Please agree to the Terms of Service and Privacy Policy to continue.",
+      );
+      setTermsShake(true);
+      window.setTimeout(() => setTermsShake(false), 600);
+      document.getElementById("rgTerms")?.focus();
+      return false;
+    }
+
     setInvalid(null);
     setAlert("");
     return true;
@@ -151,7 +164,7 @@ export function useRegisterForm(categories: MasterOption[]) {
   }, []);
 
   useEffect(() => {
-    if (step !== 2 || !category) return;
+    if (step !== 3 || !category) return;
     let cancelled = false;
     void fetchServicesForCategory(category).then((rows) => {
       if (!cancelled) setServices(rows);
@@ -166,15 +179,19 @@ export function useRegisterForm(categories: MasterOption[]) {
     setStep(next);
   }
 
-  async function continueFromStep1() {
+  /**
+   * With payment on, the form is checked and kept in memory, and nothing is created until the payment is confirmed.
+   * With subscriptions off there is no payment: the form creates the account here.
+   */
+  async function continueFromForm() {
     if (!validateStep() || busy) return;
-    if (account) {
+    if (paymentRequired) {
       showStep(2);
       return;
     }
     setBusy(true);
     try {
-      const response = await registerCoach({
+      const response = await registerCoachFree({
         coachName: name.trim(),
         coachTypeCode: category.trim(),
         mobile: mobile.trim(),
@@ -190,7 +207,7 @@ export function useRegisterForm(categories: MasterOption[]) {
         return;
       }
       setAccount(response.responseObj);
-      showStep(2);
+      showStep(3);
     } catch (err) {
       setAlert(
         err instanceof Error ? err.message : "Registration failed. Try again.",
@@ -221,17 +238,9 @@ export function useRegisterForm(categories: MasterOption[]) {
 
   async function completeRegistration() {
     if (busy) return;
-    if (!agreed) {
-      setAlert(
-        "Please agree to the Terms of Service and Privacy Policy to continue.",
-      );
-      setTermsShake(true);
-      window.setTimeout(() => setTermsShake(false), 600);
-      return;
-    }
     if (!account?.uploadToken) {
-      setAlert("Please complete step 1 first.");
-      setStep(1);
+      setAlert("Please complete your payment first.");
+      setStep(2);
       return;
     }
     setAlert("");
@@ -279,7 +288,7 @@ export function useRegisterForm(categories: MasterOption[]) {
         `We could not save ${problems.join(" and ")}. Sign in and finish them from your profile.`
       : "",
     );
-    setStep(5);
+    setStep(6);
   }
 
   function openCropper(file: File | undefined, target: "logo" | "photo") {
@@ -363,13 +372,9 @@ export function useRegisterForm(categories: MasterOption[]) {
   return {
     categories,
     step,
-    setStep,
     alert,
-    setAlert,
     invalid,
-    setInvalid,
     termsShake,
-    setTermsShake,
     name,
     setName,
     category,
@@ -381,7 +386,6 @@ export function useRegisterForm(categories: MasterOption[]) {
     referrerMobile,
     setReferrerMobile,
     services,
-    setServices,
     servicesOpen,
     setServicesOpen,
     selectedServices,
@@ -395,13 +399,11 @@ export function useRegisterForm(categories: MasterOption[]) {
     altMobile,
     setAltMobile,
     countries,
-    setCountries,
     country,
     setCountry,
     pin,
     setPin,
     pinLoading,
-    setPinLoading,
     locality,
     setLocality,
     city,
@@ -415,27 +417,17 @@ export function useRegisterForm(categories: MasterOption[]) {
     agreed,
     setAgreed,
     logoPreview,
-    setLogoPreview,
     photoPreview,
-    setPhotoPreview,
-    logoFile,
-    setLogoFile,
-    photoFile,
-    setPhotoFile,
     account,
     setAccount,
     busy,
-    setBusy,
     followUp,
-    setFollowUp,
     crop,
-    setCrop,
     fieldClass,
     clearInvalid,
-    validateStep,
     showStep,
-    continueFromStep1,
-    uploadPicked,
+    paymentRequired,
+    continueFromForm,
     completeRegistration,
     openCropper,
     closeCropper,

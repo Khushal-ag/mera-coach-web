@@ -23,12 +23,7 @@ function appDeepLink(
   return qs ? `${base}?${qs}` : base;
 }
 
-/** Post-checkout handoff: opens Premium and signals a subscription refresh. */
-export function premiumPaidDeepLink(): string {
-  return appDeepLink("premium", { paid: "1" });
-}
-
-/** Generic open-app handoff (e.g. after feedback). */
+/** Open-app handoff (after feedback, after payment). */
 export function appHomeDeepLink(): string {
   return appDeepLink();
 }

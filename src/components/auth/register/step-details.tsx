@@ -29,7 +29,7 @@ export function RegisterDetailsStep({
   } = form;
   return (
     <div
-      className={cn("rg-panel", step === 2 ? "" : "rg-hidden")}
+      className={cn("rg-panel", step === 3 ? "" : "rg-hidden")}
       id="rgPanel2"
     >
       <div className="rg-section-head">
@@ -41,13 +41,6 @@ export function RegisterDetailsStep({
           <p>Your expertise, services and experience</p>
         </div>
         <span className="rg-optional-note">All optional</span>
-      </div>
-      <div className="rg-skip-note">
-        <i className="fas fa-check-circle" />
-        <span>
-          These details are optional. You can complete them now or after you log
-          in.
-        </span>
       </div>
       <div className="rg-grid">
         <div className="rg-field rg-col-2">
@@ -143,18 +136,11 @@ export function RegisterDetailsStep({
           />
         </div>
       </div>
-      <div className="rg-nav">
-        <button
-          type="button"
-          className="btn rg-btn-back"
-          onClick={() => showStep(1)}
-        >
-          <i className="fas fa-arrow-left" /> Back
-        </button>
+      <div className="rg-nav rg-nav-right">
         <button
           type="button"
           className="btn rg-btn-next"
-          onClick={() => showStep(3)}
+          onClick={() => showStep(4)}
         >
           Next: Contact Details <i className="fas fa-arrow-right" />
         </button>

@@ -15,7 +15,13 @@ function HeaderFallback() {
   );
 }
 
-function MarketingChrome({ children }: { children: React.ReactNode }) {
+function MarketingChrome({
+  children,
+  subscriptionRequired,
+}: {
+  children: React.ReactNode;
+  subscriptionRequired: boolean;
+}) {
   const pathname = usePathname();
   const isPractice = pathname.startsWith(siteConfig.links.dashboard);
   const isAdmin = pathname.startsWith(siteConfig.links.admin);
@@ -52,17 +58,25 @@ function MarketingChrome({ children }: { children: React.ReactNode }) {
       >
         {children}
       </main>
-      <SiteFooter />
+      <SiteFooter showSubscriptionPlans={subscriptionRequired} />
       <ScrollTop />
     </div>
   );
 }
 
-export function SiteShell({ children }: { children: React.ReactNode }) {
+export function SiteShell({
+  children,
+  subscriptionRequired,
+}: {
+  children: React.ReactNode;
+  subscriptionRequired: boolean;
+}) {
   return (
     <AuthProvider>
       <Suspense fallback={<>{children}</>}>
-        <MarketingChrome>{children}</MarketingChrome>
+        <MarketingChrome subscriptionRequired={subscriptionRequired}>
+          {children}
+        </MarketingChrome>
       </Suspense>
     </AuthProvider>
   );

@@ -111,6 +111,7 @@ export type CoachPaymentHistoryItem = {
 
 export type CoachPremiumOffer = {
   isPaid: boolean;
+  subscriptionRequired: boolean;
   planName?: string;
   subscription?: CoachSubscriptionDetails;
 };

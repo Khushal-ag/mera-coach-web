@@ -819,7 +819,7 @@ export function CoachListView({
                   </p>
                   <ul className="cl-cta-perks">
                     <li>
-                      <i className="fas fa-check-circle" /> Free profile setup
+                      <i className="fas fa-check-circle" /> Quick profile setup
                     </li>
                     <li>
                       <i className="fas fa-check-circle" /> Access to 10,000+
@@ -834,7 +834,7 @@ export function CoachListView({
                     href={siteConfig.links.register}
                     className="cl-btn-join"
                   >
-                    <i className="fas fa-rocket" /> Get Started Free
+                    <i className="fas fa-rocket" /> Get Started
                   </Link>
                 </div>
               </div>

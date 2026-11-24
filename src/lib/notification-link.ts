@@ -9,8 +9,6 @@ export function notificationHref(route: string, refCode?: string): string {
       return code ?
           `/dashboard/clients/${encodeURIComponent(code)}`
         : "/dashboard/clients";
-    case "premium":
-      return siteConfig.links.premium;
     case "packages":
       return "/dashboard/packages";
     case "posts":

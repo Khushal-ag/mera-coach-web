@@ -2,7 +2,6 @@
 
 import type { RegisterFormController } from "./use-register-form";
 
-import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 export function RegisterProfileStep({
@@ -12,11 +11,8 @@ export function RegisterProfileStep({
 }) {
   const {
     step,
-    termsShake,
     description,
     setDescription,
-    agreed,
-    setAgreed,
     logoPreview,
     photoPreview,
     busy,
@@ -26,7 +22,7 @@ export function RegisterProfileStep({
   } = form;
   return (
     <div
-      className={cn("rg-panel", step === 4 ? "" : "rg-hidden")}
+      className={cn("rg-panel", step === 5 ? "" : "rg-hidden")}
       id="rgPanel4"
     >
       <div className="rg-section-head">
@@ -136,28 +132,12 @@ export function RegisterProfileStep({
             <span id="rgDescCount">{description.length}</span> / 500
           </span>
         </div>
-        <div className="rg-field rg-col-full">
-          <label
-            className={cn("rg-check-label", termsShake ? "rg-shake" : "")}
-            id="rgTermsLabel"
-          >
-            <input
-              type="checkbox"
-              id="rgTerms"
-              checked={agreed}
-              onChange={(event) => setAgreed(event.target.checked)}
-            />
-            <span className="rg-checkbox" />I agree to the{" "}
-            <a href={siteConfig.links.terms}>Terms of Service</a> and{" "}
-            <a href={siteConfig.links.privacy}>Privacy Policy</a> of Mera Coach.
-          </label>
-        </div>
       </div>
       <div className="rg-nav">
         <button
           type="button"
           className="btn rg-btn-back"
-          onClick={() => showStep(3)}
+          onClick={() => showStep(4)}
         >
           <i className="fas fa-arrow-left" /> Back
         </button>
@@ -168,7 +148,7 @@ export function RegisterProfileStep({
           aria-busy={busy}
           onClick={() => void completeRegistration()}
         >
-          <i className="fas fa-paper-plane" /> Complete Registration
+          <i className="fas fa-check" /> Finish
         </button>
       </div>
     </div>

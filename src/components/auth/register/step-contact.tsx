@@ -33,7 +33,7 @@ export function RegisterContactStep({
   } = form;
   return (
     <div
-      className={cn("rg-panel", step === 3 ? "" : "rg-hidden")}
+      className={cn("rg-panel", step === 4 ? "" : "rg-hidden")}
       id="rgPanel3"
     >
       <div className="rg-section-head">
@@ -153,14 +153,14 @@ export function RegisterContactStep({
         <button
           type="button"
           className="btn rg-btn-back"
-          onClick={() => showStep(2)}
+          onClick={() => showStep(3)}
         >
           <i className="fas fa-arrow-left" /> Back
         </button>
         <button
           type="button"
           className="btn rg-btn-next"
-          onClick={() => showStep(4)}
+          onClick={() => showStep(5)}
         >
           Next: Profile & Media <i className="fas fa-arrow-right" />
         </button>

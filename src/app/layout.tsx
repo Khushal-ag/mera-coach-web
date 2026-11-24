@@ -7,6 +7,7 @@ import "@/styles/globals.css";
 import { SiteShell } from "@/components/site-shell";
 import { env } from "@/config/env";
 import { siteConfig } from "@/config/site";
+import { loadPlanCatalog } from "@/lib/api/plan-catalog";
 import * as fonts from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 
@@ -40,11 +41,12 @@ const jsonLd = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { subscriptionRequired } = await loadPlanCatalog();
   return (
     <html lang="en-IN">
       <body
@@ -59,7 +61,9 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <SiteShell>{children}</SiteShell>
+        <SiteShell subscriptionRequired={subscriptionRequired}>
+          {children}
+        </SiteShell>
         <Analytics />
       </body>
     </html>

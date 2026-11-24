@@ -1,3 +1,5 @@
+import type { CoachRegisterInput } from "@/types/coach";
+
 /** Premium catalog and checkout shapes (meracoachapi Coach premium endpoints). */
 
 export type CoachCatalogPlan = {
@@ -19,8 +21,10 @@ export type CoachSuggestedPromo = {
 export type CoachPremiumCatalog = {
   plans: CoachCatalogPlan[];
   promo?: CoachSuggestedPromo | null;
-  /** Optional feature bullets from the catalog (app Subscription screen). */
+  /** Optional feature bullets from the catalog. */
   features?: string[];
+  /** False while the API runs without subscriptions: registration is then free and has no payment step. */
+  subscriptionRequired: boolean;
 };
 
 export type CoachPremiumOrder = {
@@ -56,6 +60,19 @@ export type ConfirmPremiumOrderInput = {
   planId: number;
   amount: number;
   promoCode?: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+};
+
+/** The one-step register form plus the plan. Nothing exists until the payment is confirmed. */
+export type RegisterOrderInput = CoachRegisterInput & {
+  planId: number;
+  promoCode?: string;
+};
+
+export type ConfirmRegistrationInput = {
+  orderId: string;
   razorpayOrderId: string;
   razorpayPaymentId: string;
   razorpaySignature: string;

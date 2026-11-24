@@ -284,7 +284,7 @@ export function ContactPageView({ coachTypes }: { coachTypes: string[] }) {
               </div>
               <div className="contact-trust-row">
                 <div className="contact-trust-chip">
-                  <i className="fas fa-check-circle" /> Free to join
+                  <i className="fas fa-check-circle" /> Quick to join
                 </div>
                 <div className="contact-trust-chip">
                   <i className="fas fa-check-circle" /> Setup in 5 mins
@@ -354,7 +354,7 @@ export function ContactPageView({ coachTypes }: { coachTypes: string[] }) {
                       </div>
                       <div className="tab-intro-sub">
                         Share their details and we&apos;ll reach out to get them
-                        onboard, free of charge.
+                        onboard.
                       </div>
                     </div>
                   </div>

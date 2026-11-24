@@ -61,7 +61,7 @@ export const siteConfig = {
 
   /**
    * Native app handoff. Scheme matches mera-coach-app `app.json` → expo.scheme.
-   * Build URLs with `appDeepLink` / `premiumPaidDeepLink` in `@/lib/app-deep-link`.
+   * Build URLs with `appHomeDeepLink` in `@/lib/app-deep-link`.
    */
   app: {
     scheme: "meracoach",

@@ -196,6 +196,7 @@ export function DashboardHomeView() {
         packageCount,
         postCounts,
         validity,
+        subscriptionRequired: !!session?.subscriptionRequired,
         profileHref,
       }),
     [
@@ -208,6 +209,7 @@ export function DashboardHomeView() {
       packageCount,
       postCounts,
       validity,
+      session?.subscriptionRequired,
       profileHref,
     ],
   );

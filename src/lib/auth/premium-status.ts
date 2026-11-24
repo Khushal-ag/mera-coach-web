@@ -2,7 +2,7 @@ import { fetchCoachPremiumOffer } from "@/lib/api/practice";
 import { getSession, saveSession } from "@/lib/auth/session";
 
 /**
- * In-memory subscription flag on the coach session.
+ * In-memory subscription state on the coach session: the API's subscription switch and whether the plan is paid.
  * Same source as the app `coachPremium` query (`GET /Coach/premium`).
  * Add Client reads the cache and does not wait on the network when it is set.
  * Profile, Premium, and a confirmed payment refresh it.
@@ -23,7 +23,11 @@ export function refreshPremiumStatus(): Promise<boolean | undefined> {
       if (gen !== generation) return offer.isPaid;
       const session = getSession();
       if (!session || session.token !== token) return undefined;
-      saveSession({ ...session, premiumPaid: offer.isPaid });
+      saveSession({
+        ...session,
+        premiumPaid: offer.isPaid,
+        subscriptionRequired: offer.subscriptionRequired,
+      });
       return offer.isPaid;
     } finally {
       if (generation === gen) inflight = null;
@@ -33,11 +37,17 @@ export function refreshPremiumStatus(): Promise<boolean | undefined> {
   return promise;
 }
 
-/** Use the cached flag. Fetch once only when this session has never loaded it. */
+/** Use the cached state. Fetch once only when this session has never loaded it; with subscriptions off there is nothing more to load. */
 export function ensurePremiumStatus(): Promise<boolean | undefined> {
   const session = getSession();
   if (!session) return Promise.resolve(undefined);
-  if (typeof session.premiumPaid === "boolean") {
+  if (session.subscriptionRequired === false) {
+    return Promise.resolve(session.premiumPaid);
+  }
+  if (
+    session.subscriptionRequired === true &&
+    typeof session.premiumPaid === "boolean"
+  ) {
     return Promise.resolve(session.premiumPaid);
   }
   if (inflight && inflight.token === session.token) return inflight.promise;
