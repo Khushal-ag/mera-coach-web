@@ -21,6 +21,7 @@ import {
   fetchCoachPaymentHistory,
   fetchCoachPremiumOffer,
 } from "@/lib/api/practice";
+import { resolveMediaUrl } from "@/lib/media/media-url";
 
 const PremiumCheckout = dynamic(
   () =>
@@ -33,26 +34,16 @@ const PremiumCheckout = dynamic(
 type Props = {
   plans: CoachCatalogPlan[];
   promo?: CoachSuggestedPromo | null;
-  initialCoachId?: number;
-  initialCoachCode?: string;
-  initialCoachName?: string;
 };
 
 /**
- * Checkout identity comes from the signed-in session, or from the app Pay Now
- * link (`coachId` / `coachCode`). Anonymous visits with neither go to login.
- * The coach code is never an editable field.
+ * Checkout identity comes from the signed-in session only. Anonymous visits go
+ * to login and come back here. The address bar never says who is paying.
  *
  * If the signed-in coach already has an active subscription, display their
  * active plan status, validity, progress, and payment history like the mobile app.
  */
-export function PremiumCheckoutAuth({
-  plans,
-  promo,
-  initialCoachId = 0,
-  initialCoachCode = "",
-  initialCoachName = "",
-}: Props) {
+export function PremiumCheckoutAuth({ plans, promo }: Props) {
   const { session, ready } = useAuth();
   const mounted = useMounted();
   const router = useRouter();
@@ -62,7 +53,6 @@ export function PremiumCheckoutAuth({
   const [history, setHistory] = useState<CoachPaymentHistoryItem[]>([]);
   const [fetchDone, setFetchDone] = useState(false);
 
-  const fromApp = initialCoachId > 0 || Boolean(initialCoachCode.trim());
   const returnPath = useMemo(() => {
     const qs = searchParams.toString();
     return qs ? `${siteConfig.links.premium}?${qs}` : siteConfig.links.premium;
@@ -70,27 +60,18 @@ export function PremiumCheckoutAuth({
   const loginHref = `/coach-login?next=${encodeURIComponent(returnPath)}`;
 
   useEffect(() => {
-    if (!mounted || !ready || session || fromApp) return;
+    if (!mounted || !ready || session) return;
     router.replace(loginHref);
-  }, [mounted, ready, session, fromApp, router, loginHref]);
+  }, [mounted, ready, session, router, loginHref]);
 
-  // Deep-link identity is on the server. A stored session is applied only
-  // after mount, so the plan catalog paints without reading localStorage.
+  // A stored session is applied only after mount, so the plan catalog paints
+  // without reading localStorage.
   const sessionCoach = mounted && ready && session ? session : null;
   const coachId =
-    fromApp ? initialCoachId
-    : sessionCoach && sessionCoach.coachId > 0 ? sessionCoach.coachId
-    : 0;
-  const coachCode =
-    fromApp ? initialCoachCode.trim()
-    : sessionCoach?.coachCode.trim() ? sessionCoach.coachCode.trim()
-    : "";
-  const paramCoachName =
-    initialCoachName.trim() || (searchParams.get("coachName")?.trim() ?? "");
-  const displayName =
-    fromApp ? paramCoachName : (
-      (sessionCoach?.fullName.trim() ?? paramCoachName)
-    );
+    sessionCoach && sessionCoach.coachId > 0 ? sessionCoach.coachId : 0;
+  const coachCode = sessionCoach?.coachCode.trim() ?? "";
+  const displayName = sessionCoach?.fullName.trim() ?? "";
+  const photoUrl = resolveMediaUrl(sessionCoach?.profileUrl);
 
   // Fetch subscription & payment history when logged in
   useEffect(() => {
@@ -137,11 +118,11 @@ export function PremiumCheckoutAuth({
           subscription={effectiveSubscription}
           history={history}
           displayName={displayName}
+          photoUrl={photoUrl}
           coachCode={coachCode}
           coachId={coachId}
           plans={plans}
           promo={promo}
-          initialPlanId={searchParams.get("planId") ?? ""}
         />
       </>
     );
@@ -154,10 +135,10 @@ export function PremiumCheckoutAuth({
         key={`${coachId}:${coachCode}:${displayName}`}
         plans={plans}
         promo={promo}
-        initialCoachId={coachId}
-        initialCoachCode={coachCode}
+        coachId={coachId}
+        coachCode={coachCode}
         displayName={displayName}
-        initialPlanId={searchParams.get("planId") ?? ""}
+        photoUrl={photoUrl}
       />
     </>
   );

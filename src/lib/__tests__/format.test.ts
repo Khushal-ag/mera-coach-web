@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
 import { genderLabel, initials } from "../format";
-import { premiumHref } from "../premium-link";
 
 describe("initials", () => {
   test("uses first and last word", () => {
@@ -25,17 +24,5 @@ describe("genderLabel", () => {
     expect(genderLabel("F")).toBe("Female");
     expect(genderLabel("Other")).toBe("Other");
     expect(genderLabel(undefined)).toBe("");
-  });
-});
-
-describe("premiumHref", () => {
-  test("carries coach details when known", () => {
-    expect(premiumHref({ coachId: 7, coachCode: "abc" })).toBe(
-      "/premium?coachId=7&coachCode=abc",
-    );
-  });
-  test("is plain when nothing is known", () => {
-    expect(premiumHref(null)).toBe("/premium");
-    expect(premiumHref({ coachId: 0, coachCode: "" })).toBe("/premium");
   });
 });

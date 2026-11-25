@@ -180,7 +180,7 @@
     box-shadow: 0 8px 25px rgba(192, 75, 43, 0.35);
   }
 
-  /* Premium Pay Now — old gold button. */
+  /* Premium pay button. */
   .mc-btn-pay {
     background-color: var(--mc-accent);
     font-family: var(--font-display);

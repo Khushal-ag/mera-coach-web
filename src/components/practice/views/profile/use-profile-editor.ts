@@ -12,6 +12,7 @@ import type { ProductBrandOption } from "@/types/showcase";
 
 import { useAuth } from "@/components/auth-provider";
 import { env } from "@/config/env";
+import { siteConfig } from "@/config/site";
 import { usePinLocationLookup } from "@/hooks/use-pin-location-lookup";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 import { updateCoachMedia } from "@/lib/api/coach";
@@ -33,7 +34,6 @@ import {
   validateRegisterImage,
 } from "@/lib/media/image-file";
 import { resolveMediaUrl } from "@/lib/media/media-url";
-import { premiumHref } from "@/lib/premium-link";
 import { getProfileCompletion } from "@/lib/profile-completion";
 import { validateRequired } from "@/lib/validation";
 
@@ -610,7 +610,7 @@ export function useProfileEditor() {
     }
   }
 
-  const premiumLink = premiumHref(session);
+  const premiumLink = siteConfig.links.premium;
 
   const categoryLabel =
     categories.find((option) => option.code === coachTypeCode)?.label?.trim() ||

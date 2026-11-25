@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
 
@@ -10,11 +10,9 @@ import type { CoachCatalogPlan, CoachSuggestedPromo } from "@/types/premium";
 import { CoachPhoto } from "@/components/coach-photo";
 import { defaultPlanId, PlanPicker } from "@/components/premium/plan-picker";
 import { AlertBanner } from "@/components/ui/alert-banner";
-import { fetchCoachProfile } from "@/lib/api/coach";
 import { firstApiError, isApiSuccess } from "@/lib/api/normalize";
 import { confirmPremiumOrder, createPremiumOrder } from "@/lib/api/premium";
 import { refreshPremiumStatus } from "@/lib/auth/premium-status";
-import { resolveCoachPhotoUrl } from "@/lib/media/media-url";
 import { quoteCheckout } from "@/lib/premium-pricing";
 import {
   amountToPaise,
@@ -25,119 +23,26 @@ import {
 type Props = {
   plans: CoachCatalogPlan[];
   promo?: CoachSuggestedPromo | null;
-  initialCoachId?: number;
-  initialCoachCode?: string;
-  /** Session display name. The code stays internal and is never edited. */
-  displayName?: string;
-  /** Plan id to start on, from the Pay Now link older app versions open. */
-  initialPlanId?: string;
-};
-
-type ResolvedCoach = {
   coachId: number;
   coachCode: string;
-  coachName: string;
-  photo: string;
+  displayName?: string;
+  photoUrl?: string;
 };
-
-/**
- * Resolve coach for checkout display.
- * Prefer coachId (older app Pay Now links) so a mismatched/stale code cannot swap coaches.
- * profile-by-id hides non-public profiles: callers must still allow checkout
- * via deep-link coachId / coachCode when enrichment fails.
- */
-async function lookupCoach(params: {
-  coachId?: number;
-  coachCode?: string;
-}): Promise<{ coach?: ResolvedCoach; error?: string }> {
-  const coachId =
-    params.coachId && params.coachId > 0 ? params.coachId : undefined;
-  const coachCode = params.coachCode?.trim() || undefined;
-  if (!coachId && !coachCode) {
-    return { error: "Coach account is missing." };
-  }
-
-  async function tryFetch(query: {
-    coachId?: number;
-    coachCode?: string;
-  }): Promise<ResolvedCoach | undefined> {
-    const profileRes = await fetchCoachProfile(query);
-    const profile = profileRes.responseObj;
-    if (!isApiSuccess(profileRes) || !profile?.coachId) return undefined;
-    return {
-      coachId: profile.coachId,
-      coachCode: profile.coachCode || query.coachCode || "",
-      coachName: profile.coachName || "Coach",
-      photo: resolveCoachPhotoUrl(profile),
-    };
-  }
-
-  try {
-    // One key at a time: API prefers code when both are sent, which can
-    // resolve the wrong coach if id/code are mismatched.
-    if (coachId) {
-      const byId = await tryFetch({ coachId });
-      if (byId) {
-        if (coachCode && byId.coachCode && byId.coachCode !== coachCode) {
-          // Trust the numeric id from the link; ignore a stale code for display.
-        }
-        return { coach: byId };
-      }
-    }
-    if (coachCode) {
-      const byCode = await tryFetch({ coachCode });
-      if (byCode) return { coach: byCode };
-    }
-    return {
-      error:
-        "Could not load that coach profile. Payment can still continue for the account that opened this page.",
-    };
-  } catch (error) {
-    return {
-      error:
-        error instanceof Error ? error.message : "Could not look up coach.",
-    };
-  }
-}
-
-function fallbackCoachLabel(): string {
-  return "Your coach account";
-}
 
 export function PremiumCheckout({
   plans,
   promo,
-  initialCoachId = 0,
-  initialCoachCode = "",
+  coachId,
+  coachCode,
   displayName = "",
-  initialPlanId = "",
+  photoUrl = "",
 }: Props) {
   const router = useRouter();
-  const identified = initialCoachId > 0 || Boolean(initialCoachCode.trim());
   const suggestedPromo = promo?.code?.trim() ? promo : null;
   const checkoutLock = useRef(false);
-  const seededName = displayName.trim();
+  const coachName = displayName.trim();
 
-  const [coachId, setCoachId] = useState(
-    initialCoachId > 0 ? initialCoachId : 0,
-  );
-  const [coachCode, setCoachCode] = useState(initialCoachCode.trim());
-  const [resolvedCoach, setResolvedCoach] = useState<ResolvedCoach | null>(
-    seededName ?
-      {
-        coachId: initialCoachId > 0 ? initialCoachId : 0,
-        coachCode: initialCoachCode.trim(),
-        coachName: seededName,
-        photo: "",
-      }
-    : null,
-  );
-  const [coachLoading, setCoachLoading] = useState(identified);
-  // An older app link can open checkout on a chosen plan; anything that is not a live plan is ignored.
-  const [planId, setPlanId] = useState(() =>
-    plans.some((plan) => String(plan.planId) === initialPlanId) ? initialPlanId
-    : defaultPlanId(plans),
-  );
+  const [planId, setPlanId] = useState(() => defaultPlanId(plans));
   const [promoCode, setPromoCode] = useState(suggestedPromo?.code ?? "");
   const [status, setStatus] = useState<
     "idle" | "loading" | "success" | "error"
@@ -156,38 +61,6 @@ export function PremiumCheckout({
   );
 
   const canPay = coachId > 0 || Boolean(coachCode.trim());
-
-  useEffect(() => {
-    if (!identified) return;
-    let cancelled = false;
-
-    void lookupCoach({
-      coachId: initialCoachId > 0 ? initialCoachId : undefined,
-      coachCode: initialCoachCode.trim() || undefined,
-    }).then((result) => {
-      if (cancelled) return;
-      setCoachLoading(false);
-      if (result.coach) {
-        setResolvedCoach(result.coach);
-        setCoachId(result.coach.coachId);
-        setCoachCode(result.coach.coachCode);
-        return;
-      }
-
-      const code = initialCoachCode.trim();
-      setResolvedCoach({
-        coachId: initialCoachId > 0 ? initialCoachId : 0,
-        coachCode: code,
-        coachName: seededName || fallbackCoachLabel(),
-        photo: "",
-      });
-      setMessage(null);
-      setStatus("idle");
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [identified, initialCoachId, initialCoachCode, seededName]);
 
   async function startCheckout() {
     if (checkoutLock.current) return;
@@ -268,7 +141,6 @@ export function PremiumCheckout({
 
       // Prefer the coach id the order was created for.
       const paidCoachId = order.coachId > 0 ? order.coachId : resolvedId;
-      if (paidCoachId > 0) setCoachId(paidCoachId);
 
       const rzp = new window.Razorpay({
         key: order.keyId,
@@ -309,12 +181,6 @@ export function PremiumCheckout({
               plan: confirmRes.responseObj.planName,
             });
             if (periodEnd) qs.set("periodEnd", periodEnd);
-            if (paidCoachId > 0) qs.set("coachId", String(paidCoachId));
-            if (resolvedCode) qs.set("coachCode", resolvedCode);
-            const coachName = resolvedCoach?.coachName || displayName;
-            if (coachName && coachName !== "Coach") {
-              qs.set("coachName", coachName);
-            }
             try {
               await refreshPremiumStatus();
             } catch {
@@ -359,7 +225,7 @@ export function PremiumCheckout({
     }
   }
 
-  const busy = status === "loading" || coachLoading;
+  const busy = status === "loading";
 
   return (
     <div className="min-w-0 space-y-6">
@@ -374,13 +240,13 @@ export function PremiumCheckout({
         }}
       />
 
-      {resolvedCoach ?
+      {coachName ?
         <div className="flex min-w-0 items-center gap-3 rounded-[var(--radius-md)] border border-line bg-surface p-3 sm:p-4">
           <div className="relative size-12 shrink-0 overflow-hidden rounded-full ring-1 ring-[color:var(--mc-secondary)]/20">
             <CoachPhoto
-              src={resolvedCoach.photo}
-              alt={resolvedCoach.coachName}
-              name={resolvedCoach.coachName}
+              src={photoUrl}
+              alt={coachName}
+              name={coachName}
               className="object-cover"
               sizes="48px"
             />
@@ -390,12 +256,10 @@ export function PremiumCheckout({
               Paying for
             </p>
             <p className="truncate font-display text-lg font-bold text-ink">
-              {resolvedCoach.coachName}
+              {coachName}
             </p>
           </div>
         </div>
-      : identified && coachLoading ?
-        <p className="text-sm text-ink-muted">Loading your coach profile…</p>
       : null}
 
       <PlanPicker

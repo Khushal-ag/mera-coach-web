@@ -4012,3 +4012,12 @@
     transform: translateY(0);
   }
 }
+
+/* 16px keeps iOS Safari from zooming the page when a field is focused. */
+@media (max-width: 768px) {
+  .mc-dash input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .mc-dash textarea,
+  .mc-dash select {
+    font-size: 16px;
+  }
+}

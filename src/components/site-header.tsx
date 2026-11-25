@@ -9,7 +9,6 @@ import type { ReactNode } from "react";
 
 import { useAuth } from "@/components/auth-provider";
 import { siteConfig } from "@/config/site";
-import { premiumHref } from "@/lib/premium-link";
 
 const headerListeners = new Set<() => void>();
 let headerHydrated = false;
@@ -144,7 +143,7 @@ export function SiteHeader() {
             {signedIn && session ?
               <>
                 {showPremium ?
-                  <Link href={premiumHref(session)} className="nav-premium">
+                  <Link href={siteConfig.links.premium} className="nav-premium">
                     <i className="fas fa-crown" aria-hidden /> Premium
                   </Link>
                 : null}
@@ -228,7 +227,7 @@ export function SiteHeader() {
           <div className="mobile-actions">
             {showPremium ?
               <Link
-                href={premiumHref(session)}
+                href={siteConfig.links.premium}
                 className="nav-premium"
                 onClick={close}
               >

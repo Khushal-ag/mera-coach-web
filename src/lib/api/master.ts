@@ -265,7 +265,6 @@ export async function fetchFoodCalories(
   const res = await apiFetch<{ cal?: number }>("/Master/food-calories", {
     method: "POST",
     body: JSON.stringify({ foodName, qty }),
-    skipAuth: true,
   });
   return res.responseObj?.cal ?? 0;
 }

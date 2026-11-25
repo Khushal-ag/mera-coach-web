@@ -52,6 +52,9 @@ export function RegisterPaymentStep({
   const [message, setMessage] = useState<string | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
   const [paid, setPaid] = useState(false);
+  const receipt = useRef<Parameters<typeof confirmRegistration>[0] | null>(
+    null,
+  );
 
   const selected = useMemo(
     () => plans.find((plan) => String(plan.planId) === planId) ?? plans[0],
@@ -67,6 +70,33 @@ export function RegisterPaymentStep({
     lock.current = false;
     setStatus("error");
     setMessage(text);
+  }
+
+  /** The payment is done; ask the server to create the account. Safe to repeat: the server creates it only once. */
+  async function confirm() {
+    const payload = receipt.current;
+    if (!payload) return;
+    setStatus("loading");
+    setMessage("Payment received. Creating your account…");
+    let reason = PAID_BUT_NOT_CONFIRMED;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) await new Promise((done) => setTimeout(done, 2000));
+      try {
+        const confirmed = await confirmRegistration(payload);
+        if (isApiSuccess(confirmed) && confirmed.responseObj) {
+          setAccount(confirmed.responseObj);
+          setStatus("idle");
+          setMessage(null);
+          showStep(3);
+          return;
+        }
+        reason = firstApiError(confirmed) ?? PAID_BUT_NOT_CONFIRMED;
+      } catch {
+        reason = PAID_BUT_NOT_CONFIRMED;
+      }
+    }
+    setPaid(true);
+    fail(reason);
   }
 
   async function pay() {
@@ -110,28 +140,15 @@ export function RegisterPaymentStep({
         description: `${order.planName} · ${order.durationMonths} months`,
         order_id: order.razorpayOrderId,
         prefill: { name: name.trim(), email: email.trim(), contact: mobile },
-        handler: async (raw: unknown) => {
+        handler: (raw: unknown) => {
           const response = raw as RazorpaySuccess;
-          setMessage("Payment received. Creating your account…");
-          try {
-            const confirmed = await confirmRegistration({
-              orderId: order.orderId,
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            });
-            if (!isApiSuccess(confirmed) || !confirmed.responseObj) {
-              setPaid(true);
-              return fail(firstApiError(confirmed) ?? PAID_BUT_NOT_CONFIRMED);
-            }
-            setAccount(confirmed.responseObj);
-            setStatus("idle");
-            setMessage(null);
-            showStep(3);
-          } catch {
-            setPaid(true);
-            fail(PAID_BUT_NOT_CONFIRMED);
-          }
+          receipt.current = {
+            orderId: order.orderId,
+            razorpayOrderId: response.razorpay_order_id,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
+          };
+          void confirm();
         },
         theme: RAZORPAY_THEME,
         modal: {
@@ -204,12 +221,16 @@ export function RegisterPaymentStep({
         <button
           type="button"
           className="btn rg-btn-submit"
-          disabled={busy || paid || plans.length === 0}
+          disabled={busy || plans.length === 0}
           aria-busy={busy}
-          onClick={() => void pay()}
+          onClick={() => void (paid ? confirm() : pay())}
         >
-          <i className="fas fa-lock" />{" "}
-          {busy ? "Please wait…" : "Pay & Create Account"}
+          <i className={paid ? "fas fa-sync-alt" : "fas fa-lock"} />{" "}
+          {busy ?
+            "Please wait…"
+          : paid ?
+            "Check again"
+          : "Pay & Create Account"}
         </button>
       </div>
     </div>

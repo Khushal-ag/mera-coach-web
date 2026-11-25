@@ -20,9 +20,6 @@ export const metadata = publicPageMetadata({
 });
 
 type SearchParams = Promise<{
-  coachId?: string;
-  coachCode?: string;
-  coachName?: string;
   reason?: string;
 }>;
 
@@ -74,9 +71,6 @@ async function PremiumCatalog({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  const initialCoachId = Number(params.coachId ?? "0") || 0;
-  const initialCoachCode = params.coachCode ?? "";
-  const initialCoachName = params.coachName ?? "";
   const fromAddClient = params.reason === "add-client";
 
   let plans: CoachCatalogPlan[] = [];
@@ -128,13 +122,7 @@ async function PremiumCatalog({
       : plans.length === 0 && !errorMessage ?
         <p>No premium plans are available right now.</p>
       : null}
-      <PremiumCheckoutAuth
-        plans={plans}
-        promo={promo}
-        initialCoachId={initialCoachId}
-        initialCoachCode={initialCoachCode}
-        initialCoachName={initialCoachName}
-      />
+      <PremiumCheckoutAuth plans={plans} promo={promo} />
     </div>
   );
 }

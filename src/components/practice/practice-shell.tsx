@@ -14,7 +14,6 @@ import { saveSession } from "@/lib/auth/session";
 import { initials } from "@/lib/format";
 import { autoFillProfileLocation } from "@/lib/location/current-place";
 import { resolveMediaUrl } from "@/lib/media/media-url";
-import { premiumHref } from "@/lib/premium-link";
 import { cn } from "@/lib/utils";
 import { describeValidity } from "@/lib/validity";
 
@@ -181,7 +180,7 @@ export function PracticeShell({ children }: { children: React.ReactNode }) {
     validityTone !== "ok" && subscriptionOn && !!validityInfo;
 
   const onFreePlan = subscriptionOn && (paid ?? session.premiumPaid) === false;
-  const premiumLink = premiumHref(session);
+  const premiumLink = siteConfig.links.premium;
 
   const nav = (
     <nav className="cl-nav" aria-label="Coaching">

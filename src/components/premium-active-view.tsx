@@ -17,11 +17,11 @@ type Props = {
   subscription?: CoachSubscriptionDetails;
   history: CoachPaymentHistoryItem[];
   displayName: string;
+  photoUrl?: string;
   coachCode: string;
   coachId: number;
   plans: CoachCatalogPlan[];
   promo?: CoachSuggestedPromo | null;
-  initialPlanId?: string;
 };
 
 const PREMIUM_FEATURES = [
@@ -62,11 +62,11 @@ export function PremiumActiveView({
   subscription,
   history,
   displayName,
+  photoUrl,
   coachCode,
   coachId,
   plans,
   promo,
-  initialPlanId = "",
 }: Props) {
   const [showPlans, setShowPlans] = useState(false);
 
@@ -459,10 +459,10 @@ export function PremiumActiveView({
             key={`${coachId}:${coachCode}:${displayName}:renewal`}
             plans={buyablePlans}
             promo={promo}
-            initialCoachId={coachId}
-            initialCoachCode={coachCode}
+            coachId={coachId}
+            coachCode={coachCode}
             displayName={displayName}
-            initialPlanId={initialPlanId}
+            photoUrl={photoUrl}
           />
         </div>
       : null}

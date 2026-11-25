@@ -9,7 +9,6 @@ import { PageBanner } from "@/components/marketing/page-banner";
 import { RefreshPremiumStatus } from "@/components/refresh-premium-status";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { siteConfig } from "@/config/site";
-import { fetchCoachProfile, isApiSuccess } from "@/lib/api";
 import { loadPlanCatalog } from "@/lib/api/plan-catalog";
 import { appHomeDeepLink } from "@/lib/app-deep-link";
 
@@ -23,9 +22,6 @@ type SearchParams = Promise<{
   orderId?: string;
   plan?: string;
   periodEnd?: string;
-  coachId?: string;
-  coachCode?: string;
-  coachName?: string;
 }>;
 
 export default async function PremiumSuccessPage({
@@ -75,31 +71,7 @@ async function PremiumSuccessBody({
         year: "numeric",
       })
     : null;
-  const coachLabel = params.coachCode?.trim() || null;
-  const fromApp =
-    Boolean(params.coachId && Number(params.coachId) > 0) ||
-    Boolean(coachLabel);
   const openAppHref = appHomeDeepLink();
-
-  let coachDisplayName = params.coachName?.trim() || null;
-  if (!coachDisplayName && (params.coachId || params.coachCode)) {
-    try {
-      const profileRes = await fetchCoachProfile({
-        coachId: params.coachId ? Number(params.coachId) : undefined,
-        coachCode: params.coachCode,
-      });
-      if (isApiSuccess(profileRes) && profileRes.responseObj?.coachName) {
-        coachDisplayName = profileRes.responseObj.coachName;
-      }
-    } catch {
-      // Best-effort lookup
-    }
-  }
-
-  const coachNotice =
-    coachDisplayName ? coachDisplayName
-    : coachLabel ? `your Coach account (${coachLabel.toUpperCase()})`
-    : "your Coach account";
 
   return (
     <div className="space-y-6 rounded-[22px] border border-line bg-white p-5 shadow-[0_16px_40px_rgba(44,24,16,0.08)] sm:p-8">
@@ -108,13 +80,9 @@ async function PremiumSuccessBody({
         {params.plan ?
           <>
             <strong>{params.plan}</strong> is active
-            {periodLabel ? ` through ${periodLabel}` : ""} for{" "}
-            <strong>{coachNotice}</strong>.
+            {periodLabel ? ` through ${periodLabel}` : ""}.
           </>
-        : <>
-            Your premium plan is active for <strong>{coachNotice}</strong>.
-          </>
-        }
+        : <>Your premium plan is active.</>}
       </AlertBanner>
 
       <div className="rounded-2xl border border-line bg-[#FAF7F2] p-4 sm:p-5">
@@ -147,33 +115,17 @@ async function PremiumSuccessBody({
 
       <AppHandoffCta
         href={openAppHref}
-        autoRedirectMs={fromApp ? 2800 : 0}
+        autoRedirectMs={0}
         hint="Your plan is active. Open the Mera Coach app to keep adding clients and using all coaching features."
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        {fromApp ?
-          <Link
-            href={
-              coachLabel || params.coachId ?
-                `${siteConfig.links.premium}?${new URLSearchParams({
-                  ...(params.coachId ? { coachId: params.coachId } : {}),
-                  ...(coachLabel ? { coachCode: coachLabel } : {}),
-                  ...(coachDisplayName ? { coachName: coachDisplayName } : {}),
-                }).toString()}`
-              : siteConfig.links.premium
-            }
-            className="mc-btn-secondary w-full sm:w-auto"
-          >
-            Back to plans
-          </Link>
-        : <Link
-            href={siteConfig.links.premium}
-            className="mc-btn-secondary w-full sm:w-auto"
-          >
-            Back to plans
-          </Link>
-        }
+        <Link
+          href={siteConfig.links.premium}
+          className="mc-btn-secondary w-full sm:w-auto"
+        >
+          Back to plans
+        </Link>
       </div>
     </div>
   );
