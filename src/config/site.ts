@@ -45,6 +45,7 @@ export const siteConfig = {
     admin: "/admin",
     adminCoaches: "/admin/coaches",
     adminAds: "/admin/ads",
+    adminPlans: "/admin/plans",
     forgotPassword: "/forgot-password",
     feedback: "/feedback",
     terms: "/terms",

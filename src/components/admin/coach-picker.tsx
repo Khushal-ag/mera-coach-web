@@ -64,7 +64,10 @@ export function CoachPicker(props: CoachPickerProps) {
   const autoId = useId();
   const listId = `${autoId}-list`;
   const inputId = props.id ?? `${autoId}-search`;
+  const hintId = `${autoId}-hint`;
+  const errorId = `${autoId}-error`;
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -81,7 +84,10 @@ export function CoachPicker(props: CoachPickerProps) {
       }
     }
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      // Hand focus back to the button so keyboard users keep their place.
+      triggerRef.current?.focus();
     }
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
@@ -121,6 +127,13 @@ export function CoachPicker(props: CoachPickerProps) {
     return `${selectedCodes.length} coaches selected`;
   })();
 
+  /** Close after choosing a single coach and return focus to the button. */
+  function closeAndRefocus() {
+    setOpen(false);
+    setQuery("");
+    triggerRef.current?.focus();
+  }
+
   function toggleMulti(code: string) {
     if (!multi) return;
     if (selectedSet.has(code)) {
@@ -145,7 +158,10 @@ export function CoachPicker(props: CoachPickerProps) {
         <label htmlFor={inputId}>{props.label}</label>
       : null}
       {props.hint ?
-        <p className="mb-2 text-xs leading-relaxed text-[var(--cl-text-lt)]">
+        <p
+          id={hintId}
+          className="mb-2 text-xs leading-relaxed text-[var(--cl-text-lt)]"
+        >
           {props.hint}
         </p>
       : null}
@@ -153,10 +169,15 @@ export function CoachPicker(props: CoachPickerProps) {
       <button
         type="button"
         id={inputId}
+        ref={triggerRef}
         className="clt-form-control flex w-full items-center justify-between gap-2 text-left"
-        aria-haspopup="listbox"
         aria-expanded={open}
-        aria-controls={listId}
+        aria-controls={open ? listId : undefined}
+        aria-describedby={
+          [props.hint ? hintId : "", props.error && !open ? errorId : ""]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
         disabled={props.disabled || props.loading}
         onClick={() => setOpen((v) => !v)}
       >
@@ -169,11 +190,17 @@ export function CoachPicker(props: CoachPickerProps) {
         />
       </button>
 
+      {props.error && !open ?
+        <p id={errorId} role="alert" className="mt-1.5 text-xs text-red-700">
+          {props.error}
+        </p>
+      : null}
+
       {open ?
         <div
           id={listId}
-          role="listbox"
-          aria-multiselectable={multi || undefined}
+          role="group"
+          aria-label={props.label ?? "Coaches"}
           className="mt-2 overflow-hidden rounded-[12px] border border-[var(--cl-border)] bg-white shadow-[var(--cl-shadow)]"
         >
           <div className="border-b border-[var(--cl-border)] p-2">
@@ -185,12 +212,6 @@ export function CoachPicker(props: CoachPickerProps) {
               autoFocus
               aria-label="Search coaches"
               onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  e.stopPropagation();
-                  setOpen(false);
-                }
-              }}
             />
           </div>
 
@@ -198,7 +219,7 @@ export function CoachPicker(props: CoachPickerProps) {
             <div className="flex flex-wrap gap-2 border-b border-[var(--cl-border)] px-3 py-2">
               <button
                 type="button"
-                className="clt-btn clt-btn-secondary !h-8 !px-2.5 !text-[11px]"
+                className="clt-btn clt-btn-secondary cl-admin-sm"
                 onClick={selectAllMulti}
               >
                 <i className="fas fa-globe" aria-hidden />{" "}
@@ -206,7 +227,7 @@ export function CoachPicker(props: CoachPickerProps) {
               </button>
               <button
                 type="button"
-                className="clt-btn clt-btn-secondary !h-8 !px-2.5 !text-[11px]"
+                className="clt-btn clt-btn-secondary cl-admin-sm"
                 onClick={() => props.onChange([])}
                 disabled={selectedCodes.length === 0}
               >
@@ -216,15 +237,13 @@ export function CoachPicker(props: CoachPickerProps) {
           : props.allowGlobal !== false ?
             <button
               type="button"
-              role="option"
-              aria-selected={!props.value}
-              className={`flex w-full items-center gap-2 border-b border-[var(--cl-border)] px-3 py-2.5 text-left text-sm hover:bg-[var(--cl-bg)] ${
+              aria-pressed={!props.value}
+              className={`flex min-h-10 w-full items-center gap-2 border-b border-[var(--cl-border)] px-3 py-2.5 text-left text-sm hover:bg-[var(--cl-bg)] pointer-coarse:min-h-11 ${
                 !props.value ? "bg-[var(--cl-bg)] font-semibold" : ""
               }`}
               onClick={() => {
                 props.onChange("");
-                setOpen(false);
-                setQuery("");
+                closeAndRefocus();
               }}
             >
               <i className="fas fa-globe text-[var(--cl-gold)]" aria-hidden />
@@ -234,7 +253,9 @@ export function CoachPicker(props: CoachPickerProps) {
 
           <ul className="max-h-56 overflow-y-auto py-1">
             {props.error ?
-              <li className="px-3 py-4 text-sm text-red-700">{props.error}</li>
+              <li role="alert" className="px-3 py-4 text-sm text-red-700">
+                {props.error}
+              </li>
             : filtered.length === 0 ?
               <li className="px-3 py-4 text-center text-sm text-[var(--cl-text-lt)]">
                 {props.options.length === 0 ?
@@ -250,9 +271,8 @@ export function CoachPicker(props: CoachPickerProps) {
                   <li key={opt.coachCode}>
                     <button
                       type="button"
-                      role="option"
-                      aria-selected={selected}
-                      className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-[var(--cl-bg)] ${
+                      aria-pressed={selected}
+                      className={`flex min-h-10 w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-[var(--cl-bg)] pointer-coarse:min-h-11 ${
                         selected ? "bg-[var(--cl-bg)]" : ""
                       }`}
                       onClick={() => {
@@ -260,8 +280,7 @@ export function CoachPicker(props: CoachPickerProps) {
                           toggleMulti(opt.coachCode);
                         } else {
                           props.onChange(opt.coachCode);
-                          setOpen(false);
-                          setQuery("");
+                          closeAndRefocus();
                         }
                       }}
                     >
@@ -292,7 +311,7 @@ export function CoachPicker(props: CoachPickerProps) {
                           {opt.coachName.trim() || opt.coachCode}
                         </span>
                         {opt.coachName.trim() ?
-                          <span className="block truncate font-mono text-[11px] text-[var(--cl-text-lt)]">
+                          <span className="block truncate font-mono text-xs text-[var(--cl-text-lt)]">
                             {opt.coachCode}
                           </span>
                         : null}

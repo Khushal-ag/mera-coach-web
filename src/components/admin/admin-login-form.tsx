@@ -130,10 +130,10 @@ export function AdminLoginForm() {
               </div>
               <div className="lg-badges">
                 <div className="lg-badge">
-                  <i className="fas fa-lock" /> Secure session
+                  <i className="fas fa-lock" aria-hidden /> Secure session
                 </div>
                 <div className="lg-badge">
-                  <i className="fas fa-user-shield" /> Ops access
+                  <i className="fas fa-user-shield" aria-hidden /> Ops access
                 </div>
               </div>
             </div>
@@ -143,7 +143,7 @@ export function AdminLoginForm() {
             <div className="lg-form-wrap">
               <div className="lg-form-head">
                 <div className="lg-form-icon">
-                  <i className="fas fa-shield-alt" />
+                  <i className="fas fa-shield-alt" aria-hidden />
                 </div>
                 <h1>Admin sign in</h1>
                 <p>
@@ -152,19 +152,22 @@ export function AdminLoginForm() {
                 </p>
               </div>
 
-              <div
-                className="lg-alert lg-alert-error"
-                style={{ display: error ? "flex" : "none" }}
-                role={error ? "alert" : undefined}
-              >
-                <i className="fas fa-exclamation-circle" />
-                <span>{error}</span>
-              </div>
+              {error ?
+                <div
+                  id="adminLoginError"
+                  className="lg-alert lg-alert-error"
+                  style={{ display: "flex" }}
+                  role="alert"
+                >
+                  <i className="fas fa-exclamation-circle" aria-hidden />
+                  <span>{error}</span>
+                </div>
+              : null}
 
               <form className="lg-form" onSubmit={onSubmit} noValidate>
                 <div className="lg-field">
                   <label htmlFor="adminUser">
-                    <i className="fas fa-user" /> Username
+                    <i className="fas fa-user" aria-hidden /> Username
                   </label>
                   <div className="lg-input-wrap">
                     <input
@@ -172,18 +175,22 @@ export function AdminLoginForm() {
                       name="userName"
                       type="text"
                       autoComplete="username"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? "adminLoginError" : undefined}
                       placeholder="Username"
                       disabled={sending}
                       required
                     />
                     <span className="lg-input-icon">
-                      <i className="fas fa-user" />
+                      <i className="fas fa-user" aria-hidden />
                     </span>
                   </div>
                 </div>
                 <div className="lg-field">
                   <label htmlFor="adminPass">
-                    <i className="fas fa-lock" /> Password
+                    <i className="fas fa-lock" aria-hidden /> Password
                   </label>
                   <div className="lg-input-wrap">
                     <input
@@ -191,6 +198,8 @@ export function AdminLoginForm() {
                       name="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? "adminLoginError" : undefined}
                       placeholder="Enter your password"
                       disabled={sending}
                       required
@@ -207,6 +216,7 @@ export function AdminLoginForm() {
                         className={
                           showPassword ? "fas fa-eye-slash" : "fas fa-eye"
                         }
+                        aria-hidden
                       />
                     </button>
                   </div>
@@ -218,10 +228,11 @@ export function AdminLoginForm() {
                 >
                   {sending ?
                     <span className="lg-btn-loader">
-                      <i className="fas fa-spinner fa-spin" /> Signing in...
+                      <i className="fas fa-spinner fa-spin" aria-hidden />{" "}
+                      Signing in...
                     </span>
                   : <span className="lg-btn-text">
-                      <i className="fas fa-sign-in-alt" /> Sign In
+                      <i className="fas fa-sign-in-alt" aria-hidden /> Sign In
                     </span>
                   }
                 </button>
@@ -230,7 +241,7 @@ export function AdminLoginForm() {
               <p className="lg-register-link">
                 Looking for the coach app?{" "}
                 <a href={siteConfig.links.coachLogin}>
-                  Coach login <i className="fas fa-arrow-right" />
+                  Coach login <i className="fas fa-arrow-right" aria-hidden />
                 </a>
               </p>
             </div>

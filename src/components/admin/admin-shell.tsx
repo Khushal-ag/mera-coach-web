@@ -5,23 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
+import { ADMIN_SECTIONS } from "@/components/admin/admin-sections";
 import { siteConfig } from "@/config/site";
 import { useAdminSession } from "@/hooks/use-admin-session";
-
-const navItems = [
-  {
-    href: siteConfig.links.adminCoaches,
-    label: "Coaches",
-    icon: "fas fa-chart-bar",
-    match: "coaches",
-  },
-  {
-    href: siteConfig.links.adminAds,
-    label: "Creatives",
-    icon: "fas fa-thumbs-up",
-    match: "ads",
-  },
-] as const;
 
 function navActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -33,11 +19,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const navId = useId();
-  // Page titles live in PracticePageHeader — keep the top bar to section context only.
+  // The top bar owns the one "Admin › Section" crumb; page headers show only the title.
   const sectionLabel =
-    pathname.startsWith(siteConfig.links.adminAds) ? "Creatives"
-    : pathname.startsWith(siteConfig.links.adminCoaches) ? "Coaches"
-    : "Console";
+    ADMIN_SECTIONS.find((item) => navActive(pathname, item.href))?.label ??
+    "Console";
 
   useEffect(() => {
     if (!open) return;
@@ -55,13 +40,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   if (!session) return null;
 
+  const displayName =
+    session.fullName.trim() || session.email.trim() || "Admin";
+  const initial = displayName.charAt(0).toUpperCase();
+
   function signOut() {
     logout();
     router.replace(siteConfig.links.admin);
   }
 
   return (
-    <div className="mc-dash">
+    <div className="mc-dash cl-admin">
       <div className="cl-body">
         <a href="#main-content" className="mc-skip">
           Skip to main content
@@ -69,6 +58,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div
           className={open ? "cl-overlay cl-ov-show" : "cl-overlay"}
           onClick={() => setOpen(false)}
+          aria-hidden
         />
         <aside
           className={open ? "cl-sidebar cl-sb-open" : "cl-sidebar"}
@@ -91,7 +81,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="cl-sidebar-divider" />
           <nav className="cl-nav" aria-label="Admin">
-            {navItems.map((item) => {
+            {ADMIN_SECTIONS.map((item) => {
               const active = navActive(pathname, item.href);
               return (
                 <Link
@@ -100,10 +90,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   className={
                     active ? "cl-nav-link cl-nav-active" : "cl-nav-link"
                   }
+                  aria-current={active ? "page" : undefined}
                   onClick={() => setOpen(false)}
                 >
                   <span className="cl-nav-icon">
-                    <i className={item.icon} />
+                    <i className={`fas ${item.icon}`} aria-hidden />
                   </span>
                   <span className="cl-nav-label">{item.label}</span>
                 </Link>
@@ -117,14 +108,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               onClick={signOut}
             >
               <span className="cl-nav-icon">
-                <i className="fas fa-sign-out-alt" />
+                <i className="fas fa-sign-out-alt" aria-hidden />
               </span>
               <span className="cl-nav-label">Sign out</span>
             </button>
           </div>
         </aside>
         <div className="cl-main">
-          <header className="cl-header">
+          <header className="cl-header cl-admin-bar">
             <button
               type="button"
               className="cl-hamburger"
@@ -137,23 +128,31 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <span />
               <span />
             </button>
-            <div className="cl-header-welcome">
-              <span>Admin</span>
-              <strong>{sectionLabel}</strong>
+            <div className="cl-admin-crumb">
+              <span className="cl-admin-crumb-parent">Admin</span>
+              <i
+                className="fas fa-chevron-right cl-admin-crumb-sep"
+                aria-hidden
+              />
+              <strong className="cl-admin-crumb-section">{sectionLabel}</strong>
             </div>
             <div className="cl-header-right">
-              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--cl-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--cl-text)]">
-                <i
-                  className="fas fa-user-shield text-[var(--cl-gold)]"
-                  aria-hidden
-                />
-                <span className="max-w-[160px] truncate sm:max-w-[220px]">
-                  {session.fullName || session.email || "Admin"}
+              <div className="cl-admin-who">
+                <span className="cl-admin-avatar" aria-hidden>
+                  {initial}
                 </span>
-              </span>
+                <span className="cl-admin-who-copy">
+                  <span className="cl-admin-who-name">{displayName}</span>
+                  <span className="cl-admin-who-role">Admin</span>
+                </span>
+              </div>
             </div>
           </header>
-          <main id="main-content" className="cl-content">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="cl-content outline-none"
+          >
             {children}
           </main>
         </div>

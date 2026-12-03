@@ -56,6 +56,47 @@ export type SaveCoachAdInput = {
   isActive?: boolean;
 };
 
+export type AdminPlan = {
+  planId: number;
+  planName: string;
+  durationMonths: number;
+  /** List price for the whole period, before the plan discount. */
+  basePrice: number;
+  discountPercent: number;
+  /** What a coach pays for the whole period. */
+  finalPrice: number;
+  isActive: boolean;
+  subscriptionCount: number;
+};
+
+export type SaveAdminPlanInput = {
+  planId?: number;
+  planName: string;
+  durationMonths: number;
+  basePrice: number;
+  finalPrice: number;
+  isActive: boolean;
+};
+
+export type AdminPromoType = "percent" | "amount";
+
+export type AdminPromo = {
+  promoId: number;
+  code: string;
+  description: string;
+  discountType: AdminPromoType;
+  discountValue: number;
+  isSuggested: boolean;
+  isActive: boolean;
+  /** yyyy-MM-dd or "" */
+  validFrom: string;
+  validUpto: string;
+};
+
+export type SaveAdminPromoInput = Omit<AdminPromo, "promoId"> & {
+  promoId?: number;
+};
+
 function adminUrl(path: string) {
   const base = assertApiBaseUrl();
   const normalized = path.startsWith("/") ? path : `/${path}`;
@@ -113,9 +154,34 @@ async function adminFetch<T>(
   return body ?? { errorObj: [], responseObj: null };
 }
 
+function requireOk(envelope: GenericResponse<unknown>, fallback: string) {
+  if (!isApiSuccess(envelope)) {
+    throw new ApiRequestError(
+      firstApiError(envelope) ?? fallback,
+      0,
+      envelope.errorObj,
+    );
+  }
+}
+
+function asRecord(raw: unknown): Record<string, unknown> | null {
+  return raw && typeof raw === "object" ?
+      (raw as Record<string, unknown>)
+    : null;
+}
+
+/** Normalises a list envelope, dropping rows the normaliser rejects. */
+function listOf<T>(
+  envelope: GenericResponse<unknown[]>,
+  normalize: (raw: unknown) => T | null,
+): T[] {
+  const rows = Array.isArray(envelope.responseObj) ? envelope.responseObj : [];
+  return rows.map(normalize).filter((row): row is T => row != null);
+}
+
 function normalizeStatsRow(raw: unknown): CoachStatsRow | null {
-  if (!raw || typeof raw !== "object") return null;
-  const r = raw as Record<string, unknown>;
+  const r = asRecord(raw);
+  if (!r) return null;
   const coachCode = text(pick(r, "coachCode", "CoachCode"));
   if (!coachCode) return null;
   return {
@@ -140,15 +206,16 @@ function normalizeStatsRow(raw: unknown): CoachStatsRow | null {
   };
 }
 
+function flag(value: unknown): boolean {
+  return typeof value === "boolean" ? value : Number(value) === 1;
+}
+
 function normalizeAd(raw: unknown): CoachAd | null {
-  if (!raw || typeof raw !== "object") return null;
-  const r = raw as Record<string, unknown>;
+  const r = asRecord(raw);
+  if (!r) return null;
   const adId = num(pick(r, "adId", "AdId"));
   const imageUrl = text(pick(r, "imageUrl", "ImageUrl"));
   if (adId <= 0 || !imageUrl) return null;
-  const activeRaw = pick(r, "isActive", "IsActive");
-  const isActive =
-    typeof activeRaw === "boolean" ? activeRaw : Number(activeRaw) === 1;
   return {
     adId,
     coachCode: text(pick(r, "coachCode", "CoachCode")),
@@ -157,7 +224,48 @@ function normalizeAd(raw: unknown): CoachAd | null {
     title: text(pick(r, "title", "Title")),
     altText: text(pick(r, "altText", "AltText")),
     sortOrder: num(pick(r, "sortOrder", "SortOrder")),
-    isActive,
+    isActive: flag(pick(r, "isActive", "IsActive")),
+  };
+}
+
+function dateOnly(value: unknown): string {
+  const raw = text(value);
+  return raw ? raw.slice(0, 10) : "";
+}
+
+function normalizePlan(raw: unknown): AdminPlan | null {
+  const r = asRecord(raw);
+  if (!r) return null;
+  const planId = num(pick(r, "planId", "PlanId"));
+  if (planId <= 0) return null;
+  return {
+    planId,
+    planName: text(pick(r, "planName", "PlanName")),
+    durationMonths: num(pick(r, "durationMonths", "DurationMonths")),
+    basePrice: num(pick(r, "basePrice", "BasePrice")),
+    discountPercent: num(pick(r, "discountPercent", "DiscountPercent")),
+    finalPrice: num(pick(r, "finalPrice", "FinalPrice")),
+    isActive: flag(pick(r, "isActive", "IsActive")),
+    subscriptionCount: num(pick(r, "subscriptionCount", "SubscriptionCount")),
+  };
+}
+
+function normalizePromo(raw: unknown): AdminPromo | null {
+  const r = asRecord(raw);
+  if (!r) return null;
+  const promoId = num(pick(r, "promoId", "PromoId"));
+  if (promoId <= 0) return null;
+  const type = text(pick(r, "discountType", "DiscountType")).toLowerCase();
+  return {
+    promoId,
+    code: text(pick(r, "code", "Code")),
+    description: text(pick(r, "description", "Description")),
+    discountType: type === "amount" ? "amount" : "percent",
+    discountValue: num(pick(r, "discountValue", "DiscountValue")),
+    isSuggested: flag(pick(r, "isSuggested", "IsSuggested")),
+    isActive: flag(pick(r, "isActive", "IsActive")),
+    validFrom: dateOnly(pick(r, "validFrom", "ValidFrom")),
+    validUpto: dateOnly(pick(r, "validUpto", "ValidUpto")),
   };
 }
 
@@ -223,16 +331,12 @@ export async function loginAdmin(input: {
 
 export async function fetchCoachStats(): Promise<CoachStatsRow[]> {
   const envelope = await adminFetch<unknown[]>("/Admin/coach-stats");
-  const rows = Array.isArray(envelope.responseObj) ? envelope.responseObj : [];
-  return rows
-    .map(normalizeStatsRow)
-    .filter((row): row is CoachStatsRow => row != null);
+  return listOf(envelope, normalizeStatsRow);
 }
 
 export async function fetchAdminAds(): Promise<CoachAd[]> {
   const envelope = await adminFetch<unknown[]>("/Admin/ads");
-  const rows = Array.isArray(envelope.responseObj) ? envelope.responseObj : [];
-  return rows.map(normalizeAd).filter((row): row is CoachAd => row != null);
+  return listOf(envelope, normalizeAd);
 }
 
 export async function fetchPublicAds(coachCode: string): Promise<CoachAd[]> {
@@ -242,8 +346,7 @@ export async function fetchPublicAds(coachCode: string): Promise<CoachAd[]> {
     `/Admin/ads/public?${qs.toString()}`,
     { skipAuth: true },
   );
-  const rows = Array.isArray(envelope.responseObj) ? envelope.responseObj : [];
-  return rows.map(normalizeAd).filter((row): row is CoachAd => row != null);
+  return listOf(envelope, normalizeAd);
 }
 
 export async function saveCoachAd(input: SaveCoachAdInput): Promise<CoachAd> {
@@ -260,13 +363,7 @@ export async function saveCoachAd(input: SaveCoachAdInput): Promise<CoachAd> {
       isActive: input.isActive ?? true,
     }),
   });
-  if (!isApiSuccess(envelope)) {
-    throw new ApiRequestError(
-      firstApiError(envelope) ?? "Could not save creative.",
-      0,
-      envelope.errorObj,
-    );
-  }
+  requireOk(envelope, "Could not save creative.");
   const ad = normalizeAd(envelope.responseObj);
   if (!ad) {
     throw new ApiRequestError(
@@ -285,26 +382,14 @@ export async function setCoachAdActive(
     method: "POST",
     body: JSON.stringify({ isActive }),
   });
-  if (!isApiSuccess(envelope)) {
-    throw new ApiRequestError(
-      firstApiError(envelope) ?? "Could not update creative.",
-      0,
-      envelope.errorObj,
-    );
-  }
+  requireOk(envelope, "Could not update creative.");
 }
 
 export async function deleteCoachAd(adId: number): Promise<void> {
   const envelope = await adminFetch<unknown>(`/Admin/ads/${adId}`, {
     method: "DELETE",
   });
-  if (!isApiSuccess(envelope)) {
-    throw new ApiRequestError(
-      firstApiError(envelope) ?? "Could not delete creative.",
-      0,
-      envelope.errorObj,
-    );
-  }
+  requireOk(envelope, "Could not delete creative.");
 }
 
 /** The preview image a website publishes for link sharing, so a creative can be made from a link alone. */
@@ -347,4 +432,86 @@ export async function uploadCoachAdImage(
   if (!url)
     throw new ApiRequestError("Upload succeeded but no URL returned.", 0);
   return url;
+}
+
+export async function fetchAdminPlans(): Promise<AdminPlan[]> {
+  const envelope = await adminFetch<unknown[]>("/Admin/plans");
+  return listOf(envelope, normalizePlan);
+}
+
+export async function saveAdminPlan(
+  input: SaveAdminPlanInput,
+): Promise<AdminPlan> {
+  const envelope = await adminFetch<unknown>("/Admin/plans", {
+    method: "POST",
+    body: JSON.stringify({
+      planId: input.planId ?? 0,
+      planName: input.planName.trim(),
+      durationMonths: input.durationMonths,
+      basePrice: input.basePrice,
+      finalPrice: input.finalPrice,
+      isActive: input.isActive,
+    }),
+  });
+  requireOk(envelope, "Could not save plan.");
+  const plan = normalizePlan(envelope.responseObj);
+  if (!plan) {
+    throw new ApiRequestError("Save succeeded but no plan was returned.", 0);
+  }
+  return plan;
+}
+
+export async function setAdminPlanActive(
+  planId: number,
+  isActive: boolean,
+): Promise<void> {
+  const envelope = await adminFetch<unknown>(`/Admin/plans/${planId}/active`, {
+    method: "POST",
+    body: JSON.stringify({ isActive }),
+  });
+  requireOk(envelope, "Could not update plan.");
+}
+
+export async function fetchAdminPromos(): Promise<AdminPromo[]> {
+  const envelope = await adminFetch<unknown[]>("/Admin/promos");
+  return listOf(envelope, normalizePromo);
+}
+
+export async function saveAdminPromo(
+  input: SaveAdminPromoInput,
+): Promise<AdminPromo> {
+  const envelope = await adminFetch<unknown>("/Admin/promos", {
+    method: "POST",
+    body: JSON.stringify({
+      promoId: input.promoId ?? 0,
+      code: input.code.trim(),
+      description: input.description.trim() || null,
+      discountType: input.discountType,
+      discountValue: input.discountValue,
+      isSuggested: input.isSuggested,
+      isActive: input.isActive,
+      validFrom: input.validFrom || null,
+      validUpto: input.validUpto || null,
+    }),
+  });
+  requireOk(envelope, "Could not save promo.");
+  const promo = normalizePromo(envelope.responseObj);
+  if (!promo) {
+    throw new ApiRequestError("Save succeeded but no promo was returned.", 0);
+  }
+  return promo;
+}
+
+export async function setAdminPromoActive(
+  promoId: number,
+  isActive: boolean,
+): Promise<void> {
+  const envelope = await adminFetch<unknown>(
+    `/Admin/promos/${promoId}/active`,
+    {
+      method: "POST",
+      body: JSON.stringify({ isActive }),
+    },
+  );
+  requireOk(envelope, "Could not update promo.");
 }

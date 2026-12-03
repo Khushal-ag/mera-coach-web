@@ -81,14 +81,3 @@ export function assessCoach(row: CoachStatsRow, now: number): CoachHealth {
       0,
   };
 }
-
-export function formatDay(iso: string): string {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "" : (
-      date.toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    );
-}

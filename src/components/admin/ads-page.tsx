@@ -1,17 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import type { CoachOption } from "@/components/admin/coach-picker";
-import type { CoachAd, CoachStatsRow } from "@/lib/api/admin";
+import type { CoachAd } from "@/lib/api/admin";
 
-import { AdminStatusChip } from "@/components/admin/admin-status-chip";
+import {
+  AdminAddButton,
+  AdminEmptyState,
+  AdminErrorBanner,
+  AdminForm,
+  AdminLoadingState,
+  AdminPageHeader,
+  AdminToast,
+  AdminToggleField,
+} from "@/components/admin/admin-list-parts";
 import { CoachPicker } from "@/components/admin/coach-picker";
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import {
+  CreativeCard,
+  CreativePreviewFrame,
+} from "@/components/admin/creative-card";
+import {
+  useAdminEditor,
+  useAdminList,
+} from "@/components/admin/use-admin-list";
 import { CltPager, usePagedRows } from "@/components/practice/clt-list";
-import { PracticePageHeader } from "@/components/practice/page-header";
-import { AlertBanner } from "@/components/ui/alert-banner";
 import { MenuSelect } from "@/components/ui/menu-select";
-import { siteConfig } from "@/config/site";
 import {
   deleteCoachAd,
   fetchAdminAds,
@@ -21,7 +36,6 @@ import {
   setCoachAdActive,
   uploadCoachAdImage,
 } from "@/lib/api/admin";
-import { resolveMediaUrl } from "@/lib/media/media-url";
 
 type Draft = {
   adId: number;
@@ -35,7 +49,8 @@ type Draft = {
   isActive: boolean;
 };
 
-const ADS_PER_PAGE = 10;
+/** Divisible by 1, 2 and 3 so the card grid never ends on a ragged row. */
+const ADS_PER_PAGE = 12;
 
 type ScopeFilter = "all" | "global" | "coach";
 type StatusFilter = "all" | "active" | "inactive";
@@ -75,6 +90,10 @@ function isSitePath(value: string): boolean {
   return path.startsWith("/") && !path.startsWith("//");
 }
 
+function creativeName(ad: CoachAd): string {
+  return ad.title.trim() || `creative #${ad.adId}`;
+}
+
 function coachLabel(code: string, options: CoachOption[]): string {
   if (!code) return "Global";
   const hit = options.find((o) => o.coachCode === code);
@@ -83,109 +102,40 @@ function coachLabel(code: string, options: CoachOption[]): string {
 }
 
 export function AdsPage() {
-  const [ads, setAds] = useState<CoachAd[]>([]);
-  const [coachOptions, setCoachOptions] = useState<CoachOption[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [coachesLoading, setCoachesLoading] = useState(true);
-  const [coachesError, setCoachesError] = useState("");
-  const [error, setError] = useState("");
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [formOpen, setFormOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const list = useAdminList(
+    fetchAdminAds,
+    "Could not load recommended creatives.",
+  );
+  const ads = list.rows;
+  const coaches = useAdminList(fetchCoachStats, "Could not load coach list.");
+  const coachOptions = useMemo<CoachOption[]>(
+    () =>
+      coaches.rows
+        .map((r) => ({ coachCode: r.coachCode, coachName: r.coachName }))
+        .sort((a, b) =>
+          (a.coachName || a.coachCode).localeCompare(
+            b.coachName || b.coachCode,
+            "en",
+            { sensitivity: "base" },
+          ),
+        ),
+    [coaches.rows],
+  );
+  const editor = useAdminEditor(emptyDraft, (d) => d.adId, "top");
+  const { draft, setDraft, saving } = editor;
   const [uploading, setUploading] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const imageBusy = uploading || previewing;
-  const [formError, setFormError] = useState("");
   const [query, setQuery] = useState("");
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [coachFilter, setCoachFilter] = useState("");
   const fileInputId = useId();
-
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try {
-      const rows = await fetchAdminAds();
-      setAds(rows);
-      setError("");
-    } catch (err) {
-      setError(
-        err instanceof Error ?
-          err.message
-        : "Could not load recommended creatives.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void fetchAdminAds()
-      .then((rows) => {
-        if (cancelled) return;
-        setAds(rows);
-        setError("");
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setError(
-          err instanceof Error ?
-            err.message
-          : "Could not load recommended creatives.",
-        );
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void fetchCoachStats()
-      .then((rows: CoachStatsRow[]) => {
-        if (cancelled) return;
-        const options = rows
-          .map((r) => ({
-            coachCode: r.coachCode,
-            coachName: r.coachName,
-          }))
-          .sort((a, b) =>
-            (a.coachName || a.coachCode).localeCompare(
-              b.coachName || b.coachCode,
-              "en",
-              { sensitivity: "base" },
-            ),
-          );
-        setCoachOptions(options);
-        setCoachesError("");
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setCoachesError(
-          err instanceof Error ? err.message : "Could not load coach list.",
-        );
-      })
-      .finally(() => {
-        if (!cancelled) setCoachesLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  function openCreate() {
-    setDraft(emptyDraft());
-    setFormError("");
-    setFormOpen(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  const formError = editor.formError;
+  const setFormError = editor.setFormError;
 
   function startEdit(ad: CoachAd) {
-    setDraft({
+    editor.startEdit({
       adId: ad.adId,
       coachCodes: ad.coachCode ? [ad.coachCode] : [],
       imageUrl: ad.imageUrl,
@@ -195,15 +145,6 @@ export function AdsPage() {
       sortOrder: ad.sortOrder,
       isActive: ad.isActive,
     });
-    setFormError("");
-    setFormOpen(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  function closeForm() {
-    setDraft(emptyDraft());
-    setFormError("");
-    setFormOpen(false);
   }
 
   async function onUpload(file: File | null) {
@@ -238,7 +179,7 @@ export function AdsPage() {
     }
   }
 
-  async function onSave(event: React.FormEvent) {
+  function onSave(event: React.FormEvent) {
     event.preventDefault();
     if (!draft.imageUrl.trim()) {
       setFormError(
@@ -263,26 +204,25 @@ export function AdsPage() {
       setFormError("Link must start with https://, http:// or /.");
       return;
     }
-    setSaving(true);
-    setFormError("");
-    try {
-      const base = {
-        imageUrl: draft.imageUrl.trim(),
-        linkUrl: draft.linkUrl.trim() || undefined,
-        title: draft.title.trim() || undefined,
-        altText: draft.altText.trim() || undefined,
-        sortOrder: Number(draft.sortOrder) || 0,
-        isActive: draft.isActive,
-      };
-
+    const base = {
+      imageUrl: draft.imageUrl.trim(),
+      linkUrl: draft.linkUrl.trim() || undefined,
+      title: draft.title.trim() || undefined,
+      altText: draft.altText.trim() || undefined,
+      sortOrder: Number(draft.sortOrder) || 0,
+      isActive: draft.isActive,
+    };
+    void editor.submit(async () => {
       if (draft.adId) {
         await saveCoachAd({
           ...base,
           adId: draft.adId,
           coachCode: draft.coachCodes[0]?.trim() || undefined,
         });
+        list.setNotice("Creative updated.");
       } else if (draft.coachCodes.length === 0) {
         await saveCoachAd({ ...base, coachCode: undefined });
+        list.setNotice("Creative added.");
       } else {
         // One creative row per selected coach (schema: single CoachCode).
         for (const code of draft.coachCodes) {
@@ -291,41 +231,36 @@ export function AdsPage() {
             coachCode: code.trim() || undefined,
           });
         }
+        list.setNotice(
+          draft.coachCodes.length > 1 ?
+            `${draft.coachCodes.length} creatives added.`
+          : "Creative added.",
+        );
       }
-      closeForm();
-      await reload();
-    } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : "Could not save creative.",
-      );
-    } finally {
-      setSaving(false);
-    }
+      list.reload();
+    }, "Could not save creative.");
   }
 
-  async function toggleActive(ad: CoachAd) {
-    try {
-      await setCoachAdActive(ad.adId, !ad.isActive);
-      await reload();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not update creative.",
-      );
-    }
+  function toggleActive(ad: CoachAd) {
+    void list.runAction(() => setCoachAdActive(ad.adId, !ad.isActive), {
+      failure: "Could not update creative.",
+      success: ad.isActive ? "Creative deactivated." : "Creative activated.",
+    });
   }
 
   async function removeAd(ad: CoachAd) {
-    const label = ad.title?.trim() || `creative #${ad.adId}`;
-    if (!window.confirm(`Delete “${label}”? This cannot be undone.`)) return;
-    try {
-      await deleteCoachAd(ad.adId);
-      if (draft.adId === ad.adId) closeForm();
-      await reload();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not delete creative.",
-      );
-    }
+    const ran = await list.runAction(() => deleteCoachAd(ad.adId), {
+      confirm: {
+        title: `Delete ${creativeName(ad)}?`,
+        message:
+          "It will disappear from the library and from every coach profile it appears on. This can’t be undone.",
+        confirmLabel: "Delete creative",
+        busyLabel: "Deleting…",
+      },
+      failure: "Could not delete creative.",
+      success: "Creative deleted.",
+    });
+    if (ran && draft.adId === ad.adId) editor.close();
   }
 
   const filteredAds = useMemo(() => {
@@ -344,276 +279,233 @@ export function AdsPage() {
     });
   }, [ads, query, scopeFilter, statusFilter, coachFilter]);
 
-  const paged = usePagedRows(filteredAds, ADS_PER_PAGE);
-  const isEditing = draft.adId > 0;
+  // View order only: active first, then Global before coach-specific, then sort order.
+  const orderedAds = useMemo(
+    () =>
+      [...filteredAds].sort(
+        (a, b) =>
+          Number(b.isActive) - Number(a.isActive) ||
+          Number(Boolean(a.coachCode)) - Number(Boolean(b.coachCode)) ||
+          a.sortOrder - b.sortOrder ||
+          a.adId - b.adId,
+      ),
+    [filteredAds],
+  );
+  const paged = usePagedRows(orderedAds, ADS_PER_PAGE);
+  const isEditing = editor.isEditing;
+
+  // With no creatives yet, the empty state carries the one "New creative" button.
+  const libraryEmpty = !list.loading && ads.length === 0;
 
   return (
     <div>
-      <PracticePageHeader
-        title="Recommended creatives"
-        description="Shown on coach profiles under “Recommended by …”."
-        crumbs={[
-          { label: "Admin", href: siteConfig.links.adminCoaches },
-          { label: "Creatives" },
-        ]}
-        icon={<i className="fas fa-thumbs-up text-lg" aria-hidden />}
+      <AdminPageHeader
+        section="ads"
         action={
-          formOpen ? null : (
-            <button
+          editor.open || libraryEmpty ?
+            null
+          : <button
               type="button"
               className="clt-btn clt-btn-primary"
-              onClick={openCreate}
+              onClick={editor.openCreate}
             >
               <i className="fas fa-plus" aria-hidden /> New creative
             </button>
-          )
         }
       />
 
-      {error ?
-        <AlertBanner tone="error" className="mb-4">
-          {error}
-        </AlertBanner>
-      : null}
+      <AdminErrorBanner message={list.error} />
 
-      {formOpen ?
-        <form onSubmit={onSave} className="clt-card mb-5">
-          <div className="clt-card-header">
-            <h2>
-              <i className={isEditing ? "fas fa-pen" : "fas fa-plus"} />{" "}
-              {isEditing ? `Edit creative #${draft.adId}` : "New creative"}
-            </h2>
-            <button
-              type="button"
-              className="clt-btn clt-btn-secondary !h-9 !px-3 !text-xs"
-              onClick={closeForm}
-              disabled={saving || imageBusy}
-            >
-              Cancel
-            </button>
-          </div>
-          <div className="clt-card-body space-y-5">
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,220px)_1fr]">
-              <div className="space-y-3">
-                <p className="font-[family-name:var(--font-poppins)] text-xs font-semibold tracking-wide text-[var(--cl-text)] uppercase">
-                  Preview
-                </p>
-                <div className="overflow-hidden rounded-[14px] border border-[var(--cl-border)] bg-[var(--cl-bg)]">
-                  {draft.imageUrl ?
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={resolveMediaUrl(draft.imageUrl) || draft.imageUrl}
-                      alt={draft.altText || draft.title || "Creative preview"}
-                      className="aspect-[16/10] w-full object-cover"
-                    />
-                  : <div className="flex aspect-[16/10] flex-col items-center justify-center gap-2 px-4 text-center text-sm text-[var(--cl-text-lt)]">
-                      <i
-                        className="fas fa-image text-2xl opacity-40"
-                        aria-hidden
-                      />
-                      Preview appears after upload
-                    </div>
-                  }
-                </div>
-                <label
-                  htmlFor={fileInputId}
-                  className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-[var(--cl-border)] bg-[#fdfaf7] px-4 py-5 text-center transition hover:border-[var(--cl-primary)] hover:bg-white"
-                >
-                  <span className="inline-flex size-10 items-center justify-center rounded-full bg-mc-secondary-light text-mc-secondary">
-                    <i
-                      className={
-                        uploading ?
-                          "fas fa-spinner fa-spin"
-                        : "fas fa-cloud-upload-alt"
-                      }
-                      aria-hidden
-                    />
-                  </span>
-                  <span className="font-[family-name:var(--font-poppins)] text-sm font-semibold text-[var(--cl-text)]">
-                    {uploading ? "Uploading…" : "Upload image"}
-                  </span>
-                  <span className="text-xs text-[var(--cl-text-lt)]">
-                    JPEG, PNG, or WebP
-                  </span>
-                  <input
-                    id={fileInputId}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="sr-only"
-                    disabled={imageBusy || saving}
-                    onChange={(e) => void onUpload(e.target.files?.[0] ?? null)}
+      {editor.open ?
+        <AdminForm
+          title={isEditing ? `Edit creative #${draft.adId}` : "New creative"}
+          isEditing={isEditing}
+          saving={saving}
+          busy={imageBusy}
+          error={formError}
+          submitIcon={isEditing ? "fa-save" : "fa-plus"}
+          submitLabel={
+            isEditing ? "Update creative"
+            : draft.coachCodes.length > 1 ?
+              `Add ${draft.coachCodes.length} creatives`
+            : "Add creative"
+          }
+          onSubmit={onSave}
+          onCancel={editor.close}
+        >
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,340px)_1fr]">
+            <div className="space-y-3">
+              <p className="font-[family-name:var(--font-poppins)] text-xs font-semibold tracking-wide text-[var(--cl-text)] uppercase">
+                Preview
+              </p>
+              <CreativePreviewFrame
+                imageUrl={draft.imageUrl}
+                alt={draft.altText || draft.title || "Creative preview"}
+              />
+              <label
+                htmlFor={fileInputId}
+                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-[var(--cl-border)] bg-[#fdfaf7] px-4 py-5 text-center transition focus-within:border-[var(--cl-primary)] focus-within:ring-2 focus-within:ring-[var(--cl-primary)]/20 hover:border-[var(--cl-primary)] hover:bg-white"
+              >
+                <span className="inline-flex size-10 items-center justify-center rounded-full bg-mc-secondary-light text-mc-secondary">
+                  <i
+                    className={
+                      uploading ?
+                        "fas fa-spinner fa-spin"
+                      : "fas fa-cloud-upload-alt"
+                    }
+                    aria-hidden
                   />
-                </label>
+                </span>
+                <span className="font-[family-name:var(--font-poppins)] text-sm font-semibold text-[var(--cl-text)]">
+                  {uploading ? "Uploading…" : "Upload image"}
+                </span>
+                <span className="text-xs text-[var(--cl-text-lt)]">
+                  JPEG, PNG, or WebP
+                </span>
+                <input
+                  id={fileInputId}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  disabled={imageBusy || saving}
+                  onChange={(e) => void onUpload(e.target.files?.[0] ?? null)}
+                />
+              </label>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="clt-form-group sm:col-span-2">
+                <label htmlFor="creativeTitle">Title (optional)</label>
+                <input
+                  id="creativeTitle"
+                  autoComplete="off"
+                  value={draft.title}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, title: e.target.value }))
+                  }
+                  className="clt-form-control"
+                  placeholder="IT tools for coaches"
+                />
+              </div>
+              <div className="clt-form-group">
+                <label htmlFor="creativeAlt">Alt text</label>
+                <input
+                  id="creativeAlt"
+                  autoComplete="off"
+                  value={draft.altText}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, altText: e.target.value }))
+                  }
+                  className="clt-form-control"
+                  placeholder="Describe the image"
+                />
+              </div>
+              <div className="clt-form-group">
+                <label htmlFor="creativeLink">Website link (optional)</label>
+                <input
+                  id="creativeLink"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={draft.linkUrl}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, linkUrl: e.target.value }))
+                  }
+                  onBlur={() => void onLinkBlur()}
+                  className="clt-form-control"
+                  placeholder="https://…"
+                />
+                <p className="mt-1 text-xs text-[var(--cl-text-lt)]">
+                  {previewing ?
+                    "Getting the website’s preview…"
+                  : "Used for the image if none is added."}
+                </p>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="clt-form-group sm:col-span-2">
-                  <label htmlFor="creativeTitle">Title (optional)</label>
-                  <input
-                    id="creativeTitle"
-                    value={draft.title}
-                    onChange={(e) =>
-                      setDraft((d) => ({ ...d, title: e.target.value }))
-                    }
-                    className="clt-form-control"
-                    placeholder="IT tools for coaches"
-                  />
-                </div>
-                <div className="clt-form-group">
-                  <label htmlFor="creativeAlt">Alt text</label>
-                  <input
-                    id="creativeAlt"
-                    value={draft.altText}
-                    onChange={(e) =>
-                      setDraft((d) => ({ ...d, altText: e.target.value }))
-                    }
-                    className="clt-form-control"
-                    placeholder="Describe the image"
-                  />
-                </div>
-                <div className="clt-form-group">
-                  <label htmlFor="creativeLink">Website link (optional)</label>
-                  <input
-                    id="creativeLink"
-                    value={draft.linkUrl}
-                    onChange={(e) =>
-                      setDraft((d) => ({ ...d, linkUrl: e.target.value }))
-                    }
-                    onBlur={() => void onLinkBlur()}
-                    className="clt-form-control"
-                    placeholder="https://…"
-                  />
-                  <p className="mt-1 text-xs text-[var(--cl-text-lt)]">
-                    {previewing ?
-                      "Getting the website’s preview…"
-                    : "Used for the image if none is added."}
-                  </p>
-                </div>
-
-                <div className="sm:col-span-2">
-                  {isEditing ?
-                    <CoachPicker
-                      mode="single"
-                      id="creativeCoach"
-                      label="Show on"
-                      hint="Global shows on every profile, or pick one coach."
-                      options={coachOptions}
-                      value={draft.coachCodes[0] ?? ""}
-                      onChange={(code) =>
-                        setDraft((d) => ({
-                          ...d,
-                          coachCodes: code ? [code] : [],
-                        }))
-                      }
-                      allowGlobal
-                      globalLabel="Global — all coach profiles"
-                      disabled={saving || imageBusy}
-                      loading={coachesLoading}
-                      error={coachesError}
-                    />
-                  : <CoachPicker
-                      id="creativeCoach"
-                      label="Assign to coaches"
-                      hint="Leave empty for Global. Pick several coaches to add one copy each."
-                      options={coachOptions}
-                      selectedCodes={draft.coachCodes}
-                      onChange={(codes) =>
-                        setDraft((d) => ({ ...d, coachCodes: codes }))
-                      }
-                      selectAllMeansGlobal
-                      disabled={saving || imageBusy}
-                      loading={coachesLoading}
-                      error={coachesError}
-                    />
-                  }
-                </div>
-
-                <div className="clt-form-group">
-                  <label htmlFor="creativeSort">Sort order</label>
-                  <input
-                    id="creativeSort"
-                    type="number"
-                    value={draft.sortOrder}
-                    onChange={(e) =>
+              <div className="sm:col-span-2">
+                {isEditing ?
+                  <CoachPicker
+                    mode="single"
+                    id="creativeCoach"
+                    label="Show on"
+                    hint="Global shows on every profile, or pick one coach."
+                    options={coachOptions}
+                    value={draft.coachCodes[0] ?? ""}
+                    onChange={(code) =>
                       setDraft((d) => ({
                         ...d,
-                        sortOrder: Number(e.target.value) || 0,
+                        coachCodes: code ? [code] : [],
                       }))
                     }
-                    className="clt-form-control"
+                    allowGlobal
+                    globalLabel="Global — all coach profiles"
+                    disabled={saving || imageBusy}
+                    loading={coaches.loading}
+                    error={coaches.error}
                   />
-                </div>
-                <div className="clt-form-group">
-                  <label htmlFor="creativeImageUrl">Image URL</label>
-                  <input
-                    id="creativeImageUrl"
-                    value={draft.imageUrl}
-                    onChange={(e) =>
-                      setDraft((d) => ({ ...d, imageUrl: e.target.value }))
+                : <CoachPicker
+                    id="creativeCoach"
+                    label="Assign to coaches"
+                    hint="Leave empty for Global. Pick several coaches to add one copy each."
+                    options={coachOptions}
+                    selectedCodes={draft.coachCodes}
+                    onChange={(codes) =>
+                      setDraft((d) => ({ ...d, coachCodes: codes }))
                     }
-                    className="clt-form-control font-mono text-xs"
-                    placeholder="/document/ads/… or https://…"
+                    selectAllMeansGlobal
+                    disabled={saving || imageBusy}
+                    loading={coaches.loading}
+                    error={coaches.error}
                   />
-                </div>
-                <label className="flex items-center gap-3 rounded-[12px] border border-[var(--cl-border)] bg-[#fdfaf7] px-4 py-3 text-sm font-semibold text-[var(--cl-text)] sm:col-span-2">
-                  <input
-                    type="checkbox"
-                    checked={draft.isActive}
-                    onChange={(e) =>
-                      setDraft((d) => ({ ...d, isActive: e.target.checked }))
-                    }
-                    className="size-4 accent-[var(--cl-primary)]"
-                  />
-                  Active — show on coach profiles
-                </label>
-              </div>
-            </div>
-
-            {formError ?
-              <AlertBanner tone="error">{formError}</AlertBanner>
-            : null}
-
-            <div className="clt-btn-row">
-              <button
-                type="submit"
-                disabled={saving || imageBusy}
-                className="clt-btn clt-btn-primary"
-              >
-                {saving ?
-                  <>
-                    <i className="fas fa-spinner fa-spin" aria-hidden /> Saving…
-                  </>
-                : isEditing ?
-                  <>
-                    <i className="fas fa-save" aria-hidden /> Update creative
-                  </>
-                : draft.coachCodes.length > 1 ?
-                  <>
-                    <i className="fas fa-plus" aria-hidden /> Add{" "}
-                    {draft.coachCodes.length} creatives
-                  </>
-                : <>
-                    <i className="fas fa-plus" aria-hidden /> Add creative
-                  </>
                 }
-              </button>
-              <button
-                type="button"
-                className="clt-btn clt-btn-secondary"
-                onClick={closeForm}
-                disabled={saving || imageBusy}
-              >
-                Cancel
-              </button>
+              </div>
+
+              <div className="clt-form-group">
+                <label htmlFor="creativeSort">Sort order</label>
+                <input
+                  id="creativeSort"
+                  type="number"
+                  inputMode="numeric"
+                  value={draft.sortOrder}
+                  onChange={(e) =>
+                    setDraft((d) => ({
+                      ...d,
+                      sortOrder: Number(e.target.value) || 0,
+                    }))
+                  }
+                  className="clt-form-control"
+                />
+              </div>
+              <div className="clt-form-group">
+                <label htmlFor="creativeImageUrl">Image URL</label>
+                <input
+                  id="creativeImageUrl"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={draft.imageUrl}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, imageUrl: e.target.value }))
+                  }
+                  className="clt-form-control font-mono text-xs"
+                  placeholder="/document/ads/… or https://…"
+                />
+              </div>
+              <AdminToggleField
+                className="sm:col-span-2"
+                checked={draft.isActive}
+                onChange={(isActive) => setDraft((d) => ({ ...d, isActive }))}
+                title="Active — show on coach profiles"
+              />
             </div>
           </div>
-        </form>
+        </AdminForm>
       : null}
 
       <div className="clt-card">
         <div className="clt-card-header">
           <h2>
-            <i className="fas fa-images" /> Library
+            <i className="fas fa-images" aria-hidden /> Library
           </h2>
         </div>
         <div className="clt-card-body space-y-4">
@@ -677,8 +569,8 @@ export function AdsPage() {
               }}
               allowGlobal
               globalLabel="Any coach"
-              loading={coachesLoading}
-              error={coachesError}
+              loading={coaches.loading}
+              error={coaches.error}
               disabled={scopeFilter === "global"}
             />
           </div>
@@ -689,7 +581,7 @@ export function AdsPage() {
             coachFilter) && (
             <button
               type="button"
-              className="clt-btn clt-btn-secondary !h-8 !px-2.5 !text-[11px]"
+              className="clt-btn clt-btn-secondary cl-admin-sm"
               onClick={() => {
                 setQuery("");
                 setStatusFilter("all");
@@ -702,111 +594,52 @@ export function AdsPage() {
           )}
         </div>
         <div className="clt-card-body !border-t !border-[var(--cl-border)] !p-0">
-          {loading ?
-            <p className="px-5 py-10 text-center text-[var(--cl-text-lt)]">
-              <i className="fas fa-spinner fa-spin mr-2" aria-hidden />
-              Loading creatives…
-            </p>
+          {list.loading ?
+            <AdminLoadingState label="Loading creatives…" />
           : ads.length === 0 ?
-            <div className="px-5 py-12 text-center">
-              <div className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-mc-secondary-light text-mc-secondary">
-                <i className="fas fa-thumbs-up" aria-hidden />
-              </div>
-              <p className="font-[family-name:var(--font-poppins)] text-sm font-bold text-[var(--cl-text)]">
-                No creatives yet
-              </p>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-[var(--cl-text-lt)]">
-                Add 2–4 global creatives to show on every coach profile.
-              </p>
-            </div>
+            <AdminEmptyState
+              icon="fa-thumbs-up"
+              title="No creatives yet"
+              action={
+                editor.open ? null : (
+                  <AdminAddButton
+                    primary
+                    label="New creative"
+                    onClick={editor.openCreate}
+                  />
+                )
+              }
+            >
+              Add 2–4 global creatives to show on every coach profile.
+            </AdminEmptyState>
           : filteredAds.length === 0 ?
             <p className="px-5 py-10 text-center text-[var(--cl-text-lt)]">
               No creatives match your filters.
             </p>
-          : <ul className="divide-y divide-[var(--cl-border)]">
-              {paged.slice.map((ad) => (
-                <li
-                  key={ad.adId}
-                  className="flex flex-wrap items-center gap-4 px-5 py-4"
-                >
-                  <div className="h-[72px] w-[128px] overflow-hidden rounded-[12px] border border-[var(--cl-border)] bg-[var(--cl-bg)] shadow-sm">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={resolveMediaUrl(ad.imageUrl) || ad.imageUrl}
-                      alt={ad.altText || ad.title || `Creative ${ad.adId}`}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                  <div className="min-w-[180px] flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-[family-name:var(--font-poppins)] text-sm font-bold text-[var(--cl-text)]">
-                        {ad.title || `Creative #${ad.adId}`}
-                      </h3>
-                      <AdminStatusChip
-                        tone={ad.isActive ? "ok" : "muted"}
-                        icon={ad.isActive ? "fa-circle-check" : "fa-pause"}
-                      >
-                        {ad.isActive ? "Active" : "Inactive"}
-                      </AdminStatusChip>
-                      <AdminStatusChip
-                        tone={ad.coachCode ? "accent" : "muted"}
-                        icon={ad.coachCode ? "fa-user" : "fa-globe"}
-                      >
-                        {ad.coachCode ?
-                          coachLabel(ad.coachCode, coachOptions)
-                        : "Global"}
-                      </AdminStatusChip>
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--cl-text-lt)]">
-                      Sort {ad.sortOrder}
-                      {ad.linkUrl ?
-                        <>
-                          {" "}
-                          ·{" "}
-                          <a
-                            href={ad.linkUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-mc-secondary underline-offset-2 hover:underline"
-                          >
-                            Open link
-                          </a>
-                        </>
-                      : null}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      className="clt-btn clt-btn-secondary !h-9 !px-3 !text-xs"
-                      onClick={() => startEdit(ad)}
-                    >
-                      <i className="fas fa-pen" aria-hidden /> Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="clt-btn clt-btn-secondary !h-9 !px-3 !text-xs"
-                      onClick={() => void toggleActive(ad)}
-                    >
-                      <i
-                        className={ad.isActive ? "fas fa-pause" : "fas fa-play"}
-                        aria-hidden
-                      />
-                      {ad.isActive ? "Disable" : "Enable"}
-                    </button>
-                    <button
-                      type="button"
-                      className="clt-btn !h-9 !border !border-red-200 !bg-red-50 !px-3 !text-xs !text-red-700 hover:!bg-red-100"
-                      onClick={() => void removeAd(ad)}
-                    >
-                      <i className="fas fa-trash" aria-hidden /> Delete
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+          : <div className="p-5">
+              <p className="mb-4 text-xs text-[var(--cl-text-lt)]">
+                Shown as visitors see them on a coach profile. Active first,
+                then Global before coach-specific, by sort order.
+              </p>
+              <ul className="cl-creative-grid">
+                {paged.slice.map((ad) => (
+                  <CreativeCard
+                    key={ad.adId}
+                    ad={ad}
+                    scopeLabel={
+                      ad.coachCode ?
+                        coachLabel(ad.coachCode, coachOptions)
+                      : "Global"
+                    }
+                    onEdit={() => startEdit(ad)}
+                    onToggleActive={() => toggleActive(ad)}
+                    onDelete={() => void removeAd(ad)}
+                  />
+                ))}
+              </ul>
+            </div>
           }
-          {!loading && filteredAds.length > 0 ?
+          {!list.loading && filteredAds.length > 0 ?
             <div className="px-5 pb-4">
               <CltPager
                 page={paged.page}
@@ -820,6 +653,8 @@ export function AdsPage() {
           : null}
         </div>
       </div>
+      <AdminToast message={list.notice} />
+      <ConfirmDialog {...list.confirmDialog} />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { MenuSelect } from "@/components/ui/menu-select";
 import { siteConfig } from "@/config/site";
 import { pageWindow } from "@/lib/pagination";
+import { cn } from "@/lib/utils";
 
 export function CltPageHead({
   title,
@@ -217,20 +218,29 @@ export function CltSortTh<K extends string>({
   const active = sort?.key === key ? sort.dir : null;
   return (
     <th
-      className={
-        active ? `clt-th-sortable clt-sort-${active}` : "clt-th-sortable"
-      }
+      scope="col"
+      className={cn(
+        "relative",
+        active ? `clt-th-sortable clt-sort-${active}` : "clt-th-sortable",
+      )}
       aria-sort={
         active === "asc" ? "ascending"
         : active === "desc" ?
           "descending"
         : "none"
       }
-      onClick={() => onSort(key)}
     >
-      <span className="clt-th-sort">
+      {/* A real button so the header works from the keyboard. The ::after
+          stretches its hit area over the whole cell, so mouse behaviour and
+          look match the old click-anywhere header. */}
+      <button
+        type="button"
+        onClick={() => onSort(key)}
+        className="clt-th-sort cursor-pointer rounded-sm border-0 bg-transparent p-0 [letter-spacing:inherit] text-inherit [text-transform:inherit] [font:inherit] after:absolute after:inset-0 after:content-['']"
+      >
         {label}{" "}
         <i
+          aria-hidden
           className={
             active === "asc" ? "fas fa-sort-up"
             : active === "desc" ?
@@ -238,7 +248,7 @@ export function CltSortTh<K extends string>({
             : "fas fa-sort"
           }
         />
-      </span>
+      </button>
     </th>
   );
 }

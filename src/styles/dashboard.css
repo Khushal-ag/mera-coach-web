@@ -4021,3 +4021,435 @@
     font-size: 16px;
   }
 }
+
+/* Admin console top bar only. Coach dashboard keeps .cl-header as-is. */
+.mc-dash .cl-header.cl-admin-bar {
+  height: auto;
+  min-height: 72px;
+  padding: 12px 28px;
+  background: #fffdf8;
+  border-bottom: 1px solid #e5d5c5;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 18px rgba(27, 67, 50, 0.06);
+}
+.mc-dash .cl-admin-crumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mc-dash .cl-admin-crumb-parent {
+  flex-shrink: 0;
+  font-family: var(--font-nunito), sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--cl-text-lt);
+}
+.mc-dash .cl-admin-crumb-sep {
+  flex-shrink: 0;
+  font-size: 9px;
+  color: #e8a317;
+}
+.mc-dash .cl-admin-crumb-section {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-poppins), sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--cl-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-dash .cl-admin-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 240px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--cl-border);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(27, 67, 50, 0.05);
+}
+.mc-dash .cl-admin-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--cl-primary);
+  box-shadow: inset 0 0 0 1.5px #e8a317;
+  color: #fdf3e0;
+  font-family: var(--font-poppins), sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+}
+.mc-dash .cl-admin-who-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.mc-dash .cl-admin-who-name {
+  overflow: hidden;
+  font-family: var(--font-poppins), sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cl-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-dash .cl-admin-who-role {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  /* Deepened brand teal: 6.3:1 on the bar (#178676 was 4.4:1 at 10.5px). */
+  color: #0f6b5d;
+}
+
+@media (max-width: 768px) {
+  .mc-dash .cl-header.cl-admin-bar {
+    min-height: 64px;
+    padding: 10px 16px;
+  }
+  .mc-dash .cl-admin-crumb {
+    gap: 8px;
+  }
+  .mc-dash .cl-admin-crumb-section {
+    font-size: 16px;
+  }
+  .mc-dash .cl-admin-who {
+    max-width: 168px;
+    padding-right: 10px;
+  }
+  .mc-dash .cl-admin-who-role {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .mc-dash .cl-admin-crumb-parent,
+  .mc-dash .cl-admin-crumb-sep,
+  .mc-dash .cl-admin-who-copy {
+    display: none;
+  }
+  .mc-dash .cl-admin-who {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+/* ─── ADMIN CONSOLE: readable text, comfortable targets ───────
+   Everything below is scoped to .cl-admin so the coach dashboard is
+   untouched. Muted brown and gold are deepened for text (≥ 4.5:1 on the
+   cream and white surfaces); rows are muted with colour, not opacity. */
+.mc-dash.cl-admin .cl-main {
+  --cl-text-lt: #7a5a47;
+  --cl-gold: #8a5a0b;
+}
+.mc-dash.cl-admin .clt-form-control::placeholder,
+.mc-dash.cl-admin .clt-search-box input::placeholder {
+  color: #7f6858;
+}
+.mc-dash.cl-admin .clt-table tbody tr.cl-admin-row-inactive {
+  background: #faf7f2;
+}
+
+/* Compact button: row actions, card-header actions, filter resets. */
+.mc-dash.cl-admin .clt-btn.cl-admin-sm {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+/* Desktop: 36–40px controls. */
+.mc-dash.cl-admin .clt-page-btn {
+  min-width: 36px;
+  height: 36px;
+}
+.mc-dash.cl-admin .clt-search-box input {
+  height: 40px;
+}
+.mc-dash.cl-admin .clt-table thead th {
+  height: 40px;
+  font-size: 12px;
+}
+.mc-dash.cl-admin .clt-th-sort i {
+  opacity: 0.7;
+}
+
+/* Focus ring: the app-wide gold (#c9882a) is ~2.5:1 on cream; the deep gold is 5:1+. */
+.mc-dash.cl-admin
+  .cl-main
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: #8a5a0b;
+}
+.mc-dash.cl-admin .mc-dialog button:focus-visible {
+  outline: 2px solid #1b4332;
+  outline-offset: 2px;
+}
+
+/* Touch screens: 44px targets. */
+@media (pointer: coarse) {
+  .mc-dash.cl-admin .clt-btn {
+    height: 44px;
+  }
+  .mc-dash.cl-admin .clt-btn.cl-admin-sm {
+    height: 44px;
+    padding: 0 14px;
+  }
+  .mc-dash.cl-admin .clt-page-btn {
+    min-width: 44px;
+    height: 44px;
+  }
+  .mc-dash.cl-admin .clt-search-box input,
+  .mc-dash.cl-admin .clt-form-control {
+    height: 44px;
+  }
+  .mc-dash.cl-admin .ui-select-btn {
+    min-height: 44px;
+  }
+  .mc-dash.cl-admin .clt-table thead th {
+    height: 44px;
+  }
+  .mc-dash.cl-admin .cl-hamburger {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* ─── ADMIN CREATIVES: cards that look like the public ad ─────
+   Frame = fixed 16:10 so nothing jumps while images load; the image is
+   shown whole (contain), like the public "Recommended by" card which
+   never crops or stretches. Scoped to .cl-admin. */
+.mc-dash.cl-admin .cl-creative-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 768px) {
+  .mc-dash.cl-admin .cl-creative-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .mc-dash.cl-admin .cl-creative-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.mc-dash.cl-admin .cl-creative-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 12px 14px;
+  border: 1px solid var(--cl-border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(27, 67, 50, 0.06);
+}
+/* Inactive: muted by colour (cream tint, dashed edge), text stays AA. */
+.mc-dash.cl-admin .cl-creative-card[data-inactive="true"] {
+  border-style: dashed;
+  background: #f6f1e8;
+}
+.mc-dash.cl-admin .cl-creative-card[data-inactive="true"] .cl-creative-title {
+  color: #6b4d3c;
+}
+.mc-dash.cl-admin .cl-creative-frame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--cl-border);
+  border-radius: 12px;
+  background: #f5efe4;
+}
+.mc-dash.cl-admin .cl-creative-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+.mc-dash.cl-admin .cl-creative-frame[data-loading="true"] .cl-creative-img {
+  opacity: 0;
+}
+.mc-dash.cl-admin .cl-creative-frame[data-loading="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.65) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: cl-creative-shimmer 1.2s linear infinite;
+}
+@keyframes cl-creative-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-dash.cl-admin .cl-creative-frame[data-loading="true"]::after {
+    animation: none;
+  }
+  .mc-dash.cl-admin .cl-creative-img {
+    transition: none;
+  }
+}
+.mc-dash.cl-admin .cl-creative-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cl-text-lt);
+  background: repeating-linear-gradient(
+    135deg,
+    #f5efe4 0 12px,
+    #efe7d8 12px 24px
+  );
+}
+.mc-dash.cl-admin .cl-creative-fallback i {
+  font-size: 28px;
+  color: #8a6f5c;
+}
+.mc-dash.cl-admin .cl-creative-open {
+  position: relative;
+  display: block;
+  border-radius: 12px;
+  text-decoration: none;
+}
+.mc-dash.cl-admin .cl-creative-open-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(27, 67, 50, 0.92);
+  color: #fff;
+  font-family: var(--font-poppins), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+  pointer-events: none;
+}
+.mc-dash.cl-admin .cl-creative-open:hover .cl-creative-open-hint,
+.mc-dash.cl-admin .cl-creative-open:focus-visible .cl-creative-open-hint {
+  opacity: 1;
+  transform: none;
+}
+@media (pointer: coarse) {
+  .mc-dash.cl-admin .cl-creative-open-hint {
+    display: none;
+  }
+}
+.mc-dash.cl-admin .cl-creative-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  padding: 0 2px;
+}
+.mc-dash.cl-admin .cl-creative-title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--font-poppins), sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--cl-text);
+  overflow-wrap: anywhere;
+}
+.mc-dash.cl-admin .cl-creative-sort {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cl-text-lt);
+}
+.mc-dash.cl-admin .cl-creative-chip-off {
+  background: #e9e1d3;
+  color: #5e4333;
+}
+.mc-dash.cl-admin .cl-creative-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  color: #136b5f;
+  text-decoration: none;
+}
+.mc-dash.cl-admin a.cl-creative-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mc-dash.cl-admin .cl-creative-link i {
+  flex: none;
+  font-size: 12px;
+}
+.mc-dash.cl-admin .cl-creative-link-none {
+  color: var(--cl-text-lt);
+}
+.mc-dash.cl-admin .cl-creative-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--cl-border);
+}
+.mc-dash.cl-admin .cl-creative-actions .clt-btn:last-child {
+  margin-left: auto;
+}
+.mc-dash.cl-admin .cl-creative-card a:focus-visible,
+.mc-dash.cl-admin .cl-creative-open:focus-visible {
+  outline: 2px solid #8a5a0b;
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  .mc-dash.cl-admin .cl-creative-actions {
+    gap: 6px;
+  }
+  .mc-dash.cl-admin .cl-creative-actions .clt-btn.cl-admin-sm {
+    padding: 0 10px;
+  }
+}

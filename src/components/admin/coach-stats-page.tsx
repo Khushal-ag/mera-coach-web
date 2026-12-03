@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import type { Segment } from "@/components/admin/coach-health";
-import type { CoachStatsRow } from "@/lib/api/admin";
 
-import { AdminStatusChip } from "@/components/admin/admin-status-chip";
+import { formatAdminDate } from "@/components/admin/admin-date";
 import {
-  assessCoach,
-  formatDay,
-  SEGMENT_TEST,
-} from "@/components/admin/coach-health";
+  AdminErrorBanner,
+  AdminPageHeader,
+} from "@/components/admin/admin-list-parts";
+import { AdminStatusChip } from "@/components/admin/admin-status-chip";
+import { assessCoach, SEGMENT_TEST } from "@/components/admin/coach-health";
+import { useAdminList } from "@/components/admin/use-admin-list";
 import {
   CltPager,
   CltSortTh,
@@ -18,9 +19,6 @@ import {
   usePagedRows,
   useSortedRows,
 } from "@/components/practice/clt-list";
-import { PracticePageHeader } from "@/components/practice/page-header";
-import { AlertBanner } from "@/components/ui/alert-banner";
-import { siteConfig } from "@/config/site";
 import { fetchCoachStats } from "@/lib/api/admin";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +55,7 @@ const SEGMENTS: {
     label: "Expiring soon",
     hint: "Plan ends within 30 days",
     icon: "fa-hourglass-half",
-    accent: "text-amber-600",
+    accent: "text-amber-700",
   },
   {
     key: "expired",
@@ -82,6 +80,20 @@ function initials(name: string, code: string) {
   );
 }
 
+/** A full-width status row inside the coaches table (loading / empty / no match). */
+function MessageRow({ children }: { children: React.ReactNode }) {
+  return (
+    <tr>
+      <td
+        colSpan={9}
+        className="px-3 py-10 text-center text-[var(--cl-text-lt)]"
+      >
+        {children}
+      </td>
+    </tr>
+  );
+}
+
 function Metric({ value }: { value: number }) {
   return (
     <td
@@ -89,7 +101,7 @@ function Metric({ value }: { value: number }) {
         "text-center tabular-nums",
         value > 0 ?
           "font-bold text-[var(--cl-text)]"
-        : "text-[var(--cl-text-lt)] opacity-40",
+        : "text-[var(--cl-text-lt)]",
       )}
     >
       {value}
@@ -98,43 +110,18 @@ function Metric({ value }: { value: number }) {
 }
 
 export function CoachStatsPage() {
-  const [rows, setRows] = useState<CoachStatsRow[]>([]);
-  const [loadedAt, setLoadedAt] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const {
+    rows,
+    loading,
+    refreshing,
+    error,
+    loadedAt,
+    reload: refresh,
+  } = useAdminList(fetchCoachStats, "Could not load coach stats.");
   const [query, setQuery] = useState("");
   const [segment, setSegment] = useState<Segment>("all");
   const [unverifiedOnly, setUnverifiedOnly] = useState(false);
   const [perPage, setPerPage] = useState(25);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    void fetchCoachStats()
-      .then((data) => {
-        if (cancelled) return;
-        setRows(data);
-        setLoadedAt(Date.now());
-        setError("");
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setError(
-          err instanceof Error ? err.message : "Could not load coach stats.",
-        );
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
-
-  function refresh() {
-    setLoading(true);
-    setReloadKey((key) => key + 1);
-  }
 
   const items = useMemo(
     () =>
@@ -197,74 +184,63 @@ export function CoachStatsPage() {
 
   return (
     <div>
-      <PracticePageHeader
-        title="Coach monitor"
-        crumbs={[
-          { label: "Admin", href: siteConfig.links.adminCoaches },
-          { label: "Coaches" },
-        ]}
-        icon={<i className="fas fa-chart-bar text-lg" aria-hidden />}
-      />
+      <AdminPageHeader section="coaches" />
 
-      {error ?
-        <AlertBanner tone="error" className="mb-4">
-          {error}
-        </AlertBanner>
-      : null}
+      <AdminErrorBanner message={error} />
 
       {ready ?
-        <>
-          <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-            {SEGMENTS.map(({ key, label, hint, icon, accent }) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={segment === key}
-                title={hint}
-                onClick={() => pickSegment(key)}
+        <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          {SEGMENTS.map(({ key, label, hint, icon, accent }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={segment === key}
+              title={hint}
+              onClick={() => pickSegment(key)}
+              className={cn(
+                "rounded-[14px] border bg-white px-4 py-3 text-left shadow-[var(--cl-shadow)] transition hover:-translate-y-0.5",
+                segment === key ?
+                  "border-[var(--cl-primary)] ring-2 ring-[var(--cl-primary)]/20"
+                : "border-[var(--cl-border)]",
+              )}
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold tracking-wide text-[var(--cl-text-lt)] uppercase">
+                  {label}
+                </span>
+                <i className={cn("fas text-sm", icon, accent)} aria-hidden />
+              </span>
+              <span
                 className={cn(
-                  "rounded-[14px] border bg-white px-4 py-3 text-left shadow-[var(--cl-shadow)] transition hover:-translate-y-0.5",
-                  segment === key ?
-                    "border-[var(--cl-primary)] ring-2 ring-[var(--cl-primary)]/20"
-                  : "border-[var(--cl-border)]",
+                  "mt-1 block font-[family-name:var(--font-poppins)] text-2xl font-extrabold",
+                  accent,
                 )}
               >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold tracking-wide text-[var(--cl-text-lt)] uppercase">
-                    {label}
-                  </span>
-                  <i className={cn("fas text-sm", icon, accent)} aria-hidden />
-                </span>
-                <span
-                  className={cn(
-                    "mt-1 block font-[family-name:var(--font-poppins)] text-2xl font-extrabold",
-                    accent,
-                  )}
-                >
-                  {counts[key]}
-                </span>
-              </button>
-            ))}
-          </div>
-        </>
+                {counts[key]}
+              </span>
+            </button>
+          ))}
+        </div>
       : null}
 
       <div className="clt-card">
         <div className="clt-card-header">
           <h2>
-            <i className="fas fa-list" />{" "}
+            <i className="fas fa-list" aria-hidden />{" "}
             {SEGMENTS.find((seg) => seg.key === segment)?.label}
           </h2>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="clt-btn clt-btn-secondary !h-8 !px-2.5 !text-[11px]"
+              className="clt-btn clt-btn-secondary cl-admin-sm"
               onClick={refresh}
-              disabled={loading}
-              aria-label="Refresh"
+              disabled={loading || refreshing}
             >
               <i
-                className={cn("fas fa-sync-alt", loading && "fa-spin")}
+                className={cn(
+                  "fas fa-sync-alt",
+                  (loading || refreshing) && "fa-spin",
+                )}
                 aria-hidden
               />{" "}
               Refresh
@@ -281,7 +257,7 @@ export function CoachStatsPage() {
                 paged.setPage(1);
               }}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+                "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition pointer-coarse:min-h-11",
                 unverifiedOnly ?
                   "border-amber-500 bg-amber-50 text-amber-900"
                 : "border-[var(--cl-border)] bg-white text-[var(--cl-text-lt)] hover:border-amber-400",
@@ -295,7 +271,7 @@ export function CoachStatsPage() {
             {filtersOn ?
               <button
                 type="button"
-                className="clt-btn clt-btn-secondary !h-8 !px-2.5 !text-[11px]"
+                className="clt-btn clt-btn-secondary cl-admin-sm"
                 onClick={clearFilters}
               >
                 <i className="fas fa-undo-alt" aria-hidden /> Clear filters
@@ -338,7 +314,7 @@ export function CoachStatsPage() {
                     sort={sort}
                     onSort={toggle}
                   />
-                  <th>Profile</th>
+                  <th scope="col">Profile</th>
                   <CltSortTh
                     label="Clients"
                     sortKey="clients"
@@ -373,33 +349,14 @@ export function CoachStatsPage() {
               </thead>
               <tbody>
                 {loading && rows.length === 0 ?
-                  <tr>
-                    <td
-                      colSpan={9}
-                      className="px-3 py-10 text-center text-[var(--cl-text-lt)]"
-                    >
-                      <i className="fas fa-spinner fa-spin mr-2" aria-hidden />
-                      Loading coaches…
-                    </td>
-                  </tr>
+                  <MessageRow>
+                    <i className="fas fa-spinner fa-spin mr-2" aria-hidden />
+                    Loading coaches…
+                  </MessageRow>
                 : rows.length === 0 ?
-                  <tr>
-                    <td
-                      colSpan={9}
-                      className="px-3 py-10 text-center text-[var(--cl-text-lt)]"
-                    >
-                      No coaches have registered yet.
-                    </td>
-                  </tr>
+                  <MessageRow>No coaches have registered yet.</MessageRow>
                 : paged.slice.length === 0 ?
-                  <tr>
-                    <td
-                      colSpan={9}
-                      className="px-3 py-10 text-center text-[var(--cl-text-lt)]"
-                    >
-                      No coaches match these filters.
-                    </td>
-                  </tr>
+                  <MessageRow>No coaches match these filters.</MessageRow>
                 : paged.slice.map(({ row, health }) => {
                     const days = health.daysLeft ?? 0;
                     return (
@@ -422,12 +379,13 @@ export function CoachStatsPage() {
                                 <span className="font-semibold text-[var(--cl-text)]">
                                   {row.coachName || "—"}
                                 </span>
-                                <span className="rounded bg-[var(--cl-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-[var(--cl-text-lt)]">
+                                <span className="rounded bg-[var(--cl-bg)] px-1.5 py-0.5 font-mono text-xs font-semibold tracking-wide text-[var(--cl-text-lt)]">
                                   {row.coachCode}
                                 </span>
                                 {health.unverified ?
                                   <i
-                                    className="fas fa-envelope text-xs text-amber-600"
+                                    className="fas fa-envelope text-xs text-amber-700"
+                                    role="img"
                                     title="Email not verified"
                                     aria-label="Email not verified"
                                   />
@@ -442,7 +400,7 @@ export function CoachStatsPage() {
                           </div>
                         </td>
                         <td className="whitespace-nowrap">
-                          {formatDay(row.registeredOn) || "—"}
+                          {formatAdminDate(row.registeredOn) || "—"}
                         </td>
                         <td className="whitespace-nowrap">
                           {health.expired ?
@@ -466,7 +424,7 @@ export function CoachStatsPage() {
                             </AdminStatusChip>
                           }
                           <div className="mt-1 text-xs text-[var(--cl-text-lt)]">
-                            until {formatDay(row.validUpto) || "—"}
+                            until {formatAdminDate(row.validUpto) || "—"}
                           </div>
                         </td>
                         <td>
