@@ -81,10 +81,11 @@ function normalizeOrder(raw: unknown): CoachPremiumOrder | null {
   };
 }
 
-export async function fetchPremiumPlans() {
+export async function fetchPremiumPlans(fresh = false) {
   const response = await apiFetch<unknown>("/Coach/premium-plans", {
     // Public plan catalog. Checkout mutations stay uncached.
-    next: { revalidate: 120 },
+    // `fresh` skips the short cache so registration can recover a stale empty list.
+    ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: 120 } }),
     skipAuth: true,
   });
   return {

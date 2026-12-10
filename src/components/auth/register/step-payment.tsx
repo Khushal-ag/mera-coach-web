@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Script from "next/script";
 
 import type { RegisterFormController } from "./use-register-form";
@@ -12,7 +12,7 @@ import { defaultPlanId, PlanPicker } from "@/components/premium/plan-picker";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { confirmRegistration } from "@/lib/api/coach";
 import { firstApiError, isApiSuccess } from "@/lib/api/normalize";
-import { createRegistrationOrder } from "@/lib/api/premium";
+import { createRegistrationOrder, fetchPremiumPlans } from "@/lib/api/premium";
 import { quoteCheckout } from "@/lib/premium-pricing";
 import {
   amountToPaise,
@@ -44,10 +44,15 @@ export function RegisterPaymentStep({
     showStep,
     setAccount,
   } = form;
-  const suggestedPromo = promo?.code?.trim() ? promo : null;
   const lock = useRef(false);
+  const [catalogPlans, setCatalogPlans] = useState(plans);
+  const [catalogPromo, setCatalogPromo] = useState(promo);
+  const suggestedPromo = catalogPromo?.code?.trim() ? catalogPromo : null;
   const [planId, setPlanId] = useState(() => defaultPlanId(plans));
-  const [promoCode, setPromoCode] = useState(suggestedPromo?.code ?? "");
+  const [promoCode, setPromoCode] = useState(
+    promo?.code?.trim() ? promo.code : "",
+  );
+  const promoTouched = useRef(false);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
@@ -56,9 +61,37 @@ export function RegisterPaymentStep({
     null,
   );
 
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPremiumPlans(true)
+      .then((response) => {
+        if (cancelled || !isApiSuccess(response) || !response.responseObj) {
+          return;
+        }
+        const nextPlans = response.responseObj.plans;
+        if (nextPlans.length === 0) return;
+        setCatalogPlans(nextPlans);
+        setCatalogPromo(response.responseObj.promo ?? null);
+        setPlanId((current) =>
+          nextPlans.some((plan) => String(plan.planId) === current) ? current
+          : defaultPlanId(nextPlans),
+        );
+        const nextCode = response.responseObj.promo?.code?.trim() ?? "";
+        if (!promoTouched.current && nextCode) setPromoCode(nextCode);
+      })
+      .catch(() => {
+        // Keep the plans rendered with the page if the live refresh fails.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const selected = useMemo(
-    () => plans.find((plan) => String(plan.planId) === planId) ?? plans[0],
-    [plans, planId],
+    () =>
+      catalogPlans.find((plan) => String(plan.planId) === planId) ??
+      catalogPlans[0],
+    [catalogPlans, planId],
   );
   const quote = useMemo(
     () => quoteCheckout(selected, suggestedPromo, promoCode),
@@ -193,14 +226,17 @@ export function RegisterPaymentStep({
 
       <div className="min-w-0 space-y-6">
         <PlanPicker
-          plans={plans}
+          plans={catalogPlans}
           selected={selected}
           quote={quote}
           promo={suggestedPromo}
           promoCode={promoCode}
           busy={busy || paid}
           onPlanId={setPlanId}
-          onPromoCode={setPromoCode}
+          onPromoCode={(code) => {
+            promoTouched.current = true;
+            setPromoCode(code);
+          }}
         />
         {message ?
           <AlertBanner tone={status === "error" ? "error" : "info"}>
@@ -221,7 +257,7 @@ export function RegisterPaymentStep({
         <button
           type="button"
           className="btn rg-btn-submit"
-          disabled={busy || plans.length === 0}
+          disabled={busy || catalogPlans.length === 0}
           aria-busy={busy}
           onClick={() => void (paid ? confirm() : pay())}
         >
