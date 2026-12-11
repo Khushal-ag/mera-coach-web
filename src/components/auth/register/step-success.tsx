@@ -10,7 +10,9 @@ export function RegisterSuccessStep({
 }: {
   form: RegisterFormController;
 }) {
-  const { step, email, followUp, paymentRequired } = form;
+  const { step, email, followUp, paymentRequired, completedWithoutPayment } =
+    form;
+  const showPaymentConfirmation = paymentRequired && !completedWithoutPayment;
   return (
     <div
       className={cn("rg-panel", step === 6 ? "" : "rg-hidden")}
@@ -21,14 +23,25 @@ export function RegisterSuccessStep({
           <i className="fas fa-check-circle" />
         </div>
         <h2>
-          {paymentRequired ?
+          {showPaymentConfirmation ?
             "Payment Received. Welcome!"
+          : completedWithoutPayment ?
+            "Account created successfully!"
           : "Welcome to Mera Coach!"}
         </h2>
         <p>
-          Your Mera Coach account is ready. We have emailed your login password
-          to <strong>{email}</strong>. Your public profile goes live once our
-          team has reviewed it.
+          {completedWithoutPayment ?
+            <>
+              Your Mera Coach account was created successfully. We have emailed
+              your login password to <strong>{email}</strong>. Your public
+              profile goes live once our team has reviewed it.
+            </>
+          : <>
+              Your Mera Coach account is ready. We have emailed your login
+              password to <strong>{email}</strong>. Your public profile goes
+              live once our team has reviewed it.
+            </>
+          }
         </p>
         {followUp ?
           <p className="rg-field-note">{followUp}</p>

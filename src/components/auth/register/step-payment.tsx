@@ -52,6 +52,7 @@ export function RegisterPaymentStep({
     referrerMobile,
     showStep,
     setAccount,
+    setCompletedWithoutPayment,
   } = form;
   const lock = useRef(false);
   const [catalogPlans, setCatalogPlans] = useState(plans);
@@ -108,16 +109,20 @@ export function RegisterPaymentStep({
     setMessage(text);
   }
 
-  function finishAccount(account: {
-    coachId: number;
-    coachCode: string;
-    uploadToken?: string | null;
-  }) {
+  function finishAccount(
+    account: {
+      coachId: number;
+      coachCode: string;
+      uploadToken?: string | null;
+    },
+    withoutPayment = false,
+  ) {
     setAccount({
       coachId: account.coachId,
       coachCode: account.coachCode,
       uploadToken: account.uploadToken ?? undefined,
     });
+    setCompletedWithoutPayment(withoutPayment);
     setStatus("idle");
     setMessage(null);
     showStep(3);
@@ -248,11 +253,14 @@ export function RegisterPaymentStep({
         if (order.coachId <= 0 || !order.coachCode) {
           return fail("The account could not be created. Please try again.");
         }
-        finishAccount({
-          coachId: order.coachId,
-          coachCode: order.coachCode,
-          uploadToken: order.uploadToken,
-        });
+        finishAccount(
+          {
+            coachId: order.coachId,
+            coachCode: order.coachCode,
+            uploadToken: order.uploadToken,
+          },
+          true,
+        );
         return;
       }
       if (!order.razorpayOrderId || !order.keyId) {

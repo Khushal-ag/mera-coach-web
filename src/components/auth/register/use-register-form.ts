@@ -56,6 +56,7 @@ export function useRegisterForm(
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [account, setAccount] = useState<CoachRegisterResult | null>(null);
+  const [completedWithoutPayment, setCompletedWithoutPayment] = useState(false);
   const [busy, setBusy] = useState(false);
   const [followUp, setFollowUp] = useState("");
   const [crop, setCrop] = useState<{
@@ -419,6 +420,8 @@ export function useRegisterForm(
     photoPreview,
     account,
     setAccount,
+    completedWithoutPayment,
+    setCompletedWithoutPayment,
     busy,
     followUp,
     crop,
