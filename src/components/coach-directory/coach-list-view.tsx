@@ -266,7 +266,7 @@ export function CoachListView({
                     type="text"
                     name="search"
                     defaultValue={query.search}
-                    placeholder="Search by name, city, state, service, coach type..."
+                    placeholder="Name, city, service, or type"
                     aria-label="Search coaches"
                     autoComplete="off"
                     onChange={(event) => {

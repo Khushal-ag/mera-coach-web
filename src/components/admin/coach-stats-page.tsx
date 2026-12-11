@@ -80,7 +80,6 @@ function initials(name: string, code: string) {
   );
 }
 
-/** A full-width status row inside the coaches table (loading / empty / no match). */
 function MessageRow({ children }: { children: React.ReactNode }) {
   return (
     <tr>

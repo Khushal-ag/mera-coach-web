@@ -11,9 +11,7 @@ type FrameProps = {
   /** Raw image URL as stored (uploaded path or https URL). */
   imageUrl: string;
   alt: string;
-  /** Shown when there is no image yet (create form). */
   emptyLabel?: string;
-  /** Wraps the loaded image in a link that opens the full image in a new tab. */
   openable?: boolean;
 };
 
@@ -109,7 +107,6 @@ function creativeName(ad: CoachAd): string {
   return ad.title.trim() || `creative #${ad.adId}`;
 }
 
-/** "https://www.example.com/a/b/" → "example.com/a/b" */
 function displayLink(url: string): string {
   return url
     .trim()

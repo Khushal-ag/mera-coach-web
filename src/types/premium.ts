@@ -43,6 +43,21 @@ export type CoachPremiumOrder = {
   razorpayOrderId?: string | null;
   keyId?: string | null;
   error?: string | null;
+  /** True when the server created the account because the payable amount was 0. */
+  completedWithoutPayment?: boolean;
+  coachCode?: string | null;
+  uploadToken?: string | null;
+};
+
+export type CoachPremiumQuote = {
+  planId: number;
+  originalAmount: number;
+  planDiscountAmount: number;
+  planAmount: number;
+  promoCode?: string | null;
+  promoDiscountAmount: number;
+  payableAmount: number;
+  promoApplied: boolean;
 };
 
 export type CreatePremiumOrderInput = {
@@ -69,6 +84,8 @@ export type ConfirmPremiumOrderInput = {
 export type RegisterOrderInput = CoachRegisterInput & {
   planId: number;
   promoCode?: string;
+  /** Displayed payable amount. The server rejects a claim of 0 when its own total is greater. */
+  amount?: number;
 };
 
 export type ConfirmRegistrationInput = {

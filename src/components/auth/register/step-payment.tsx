@@ -3,17 +3,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Script from "next/script";
 
+import type { AppliedRegisterPromo } from "./register-plan-picker";
 import type { RegisterFormController } from "./use-register-form";
 
 import type { RazorpaySuccess } from "@/lib/razorpay";
-import type { CoachCatalogPlan, CoachSuggestedPromo } from "@/types/premium";
+import type { CoachCatalogPlan } from "@/types/premium";
 
-import { defaultPlanId, PlanPicker } from "@/components/premium/plan-picker";
+import { defaultPlanId } from "@/components/premium/plan-picker";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { confirmRegistration } from "@/lib/api/coach";
 import { firstApiError, isApiSuccess } from "@/lib/api/normalize";
-import { createRegistrationOrder, fetchPremiumPlans } from "@/lib/api/premium";
-import { quoteCheckout } from "@/lib/premium-pricing";
+import {
+  createRegistrationOrder,
+  fetchPremiumPlans,
+  quoteRegistrationPromo,
+} from "@/lib/api/premium";
 import {
   amountToPaise,
   RAZORPAY_SCRIPT_URL,
@@ -21,18 +25,23 @@ import {
 } from "@/lib/razorpay";
 import { cn } from "@/lib/utils";
 
+import { RegisterPlanPicker } from "./register-plan-picker";
+
 const PAID_BUT_NOT_CONFIRMED =
   "Your payment was received, but we could not finish creating your account just now. It will be created automatically within a few minutes and your password will be emailed to you. If it does not arrive, contact support.";
 
-/** Pay first: the account is created only once the payment is confirmed. */
+function planAmountOf(plan: CoachCatalogPlan | undefined) {
+  return plan ? Math.max(0, plan.finalPrice) : 0;
+}
+
+/** Pay first: the account is created once the payment is confirmed, or immediately when the payable amount is 0. */
 export function RegisterPaymentStep({
   form,
   plans,
-  promo,
 }: {
   form: RegisterFormController;
   plans: CoachCatalogPlan[];
-  promo?: CoachSuggestedPromo | null;
+  promo?: unknown;
 }) {
   const {
     step,
@@ -46,13 +55,13 @@ export function RegisterPaymentStep({
   } = form;
   const lock = useRef(false);
   const [catalogPlans, setCatalogPlans] = useState(plans);
-  const [catalogPromo, setCatalogPromo] = useState(promo);
-  const suggestedPromo = catalogPromo?.code?.trim() ? catalogPromo : null;
   const [planId, setPlanId] = useState(() => defaultPlanId(plans));
-  const [promoCode, setPromoCode] = useState(
-    promo?.code?.trim() ? promo.code : "",
+  const [promoCode, setPromoCode] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<AppliedRegisterPromo | null>(
+    null,
   );
-  const promoTouched = useRef(false);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
@@ -60,6 +69,7 @@ export function RegisterPaymentStep({
   const receipt = useRef<Parameters<typeof confirmRegistration>[0] | null>(
     null,
   );
+  const applySeq = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,13 +81,10 @@ export function RegisterPaymentStep({
         const nextPlans = response.responseObj.plans;
         if (nextPlans.length === 0) return;
         setCatalogPlans(nextPlans);
-        setCatalogPromo(response.responseObj.promo ?? null);
         setPlanId((current) =>
           nextPlans.some((plan) => String(plan.planId) === current) ? current
           : defaultPlanId(nextPlans),
         );
-        const nextCode = response.responseObj.promo?.code?.trim() ?? "";
-        if (!promoTouched.current && nextCode) setPromoCode(nextCode);
       })
       .catch(() => {
         // Keep the plans rendered with the page if the live refresh fails.
@@ -93,16 +100,81 @@ export function RegisterPaymentStep({
       catalogPlans[0],
     [catalogPlans, planId],
   );
-  const quote = useMemo(
-    () => quoteCheckout(selected, suggestedPromo, promoCode),
-    [selected, suggestedPromo, promoCode],
-  );
   const busy = status === "loading";
 
   function fail(text: string) {
     lock.current = false;
     setStatus("error");
     setMessage(text);
+  }
+
+  function finishAccount(account: {
+    coachId: number;
+    coachCode: string;
+    uploadToken?: string | null;
+  }) {
+    setAccount({
+      coachId: account.coachId,
+      coachCode: account.coachCode,
+      uploadToken: account.uploadToken ?? undefined,
+    });
+    setStatus("idle");
+    setMessage(null);
+    showStep(3);
+  }
+
+  async function applyPromo(code: string, plan: CoachCatalogPlan) {
+    const trimmed = code.trim();
+    if (!trimmed) {
+      setPromoError("Enter a promo code.");
+      return null;
+    }
+    const seq = ++applySeq.current;
+    setPromoBusy(true);
+    setPromoError(null);
+    try {
+      const response = await quoteRegistrationPromo(plan.planId, trimmed);
+      if (seq !== applySeq.current) return null;
+      if (!isApiSuccess(response) || !response.responseObj?.promoApplied) {
+        setPromoError(
+          firstApiError(response) ?? "This promo code is not valid.",
+        );
+        return null;
+      }
+      const quote = response.responseObj;
+      const next: AppliedRegisterPromo = {
+        code: quote.promoCode?.trim() || trimmed,
+        planId: plan.planId,
+        discountAmount: Math.max(0, quote.promoDiscountAmount),
+        payableAmount: Math.max(0, quote.payableAmount),
+      };
+      setAppliedPromo(next);
+      setPromoCode(next.code);
+      setPromoError(null);
+      return next;
+    } catch (error) {
+      if (seq !== applySeq.current) return null;
+      setPromoError(
+        error instanceof Error ?
+          error.message
+        : "This promo code could not be checked.",
+      );
+      return null;
+    } finally {
+      if (seq === applySeq.current) setPromoBusy(false);
+    }
+  }
+
+  async function selectPlan(nextId: string) {
+    setPlanId(nextId);
+    setPromoError(null);
+    const nextPlan = catalogPlans.find(
+      (plan) => String(plan.planId) === nextId,
+    );
+    if (!appliedPromo || !nextPlan) return;
+    const code = appliedPromo.code;
+    setAppliedPromo(null);
+    await applyPromo(code, nextPlan);
   }
 
   /** The payment is done; ask the server to create the account. Safe to repeat: the server creates it only once. */
@@ -117,10 +189,7 @@ export function RegisterPaymentStep({
       try {
         const confirmed = await confirmRegistration(payload);
         if (isApiSuccess(confirmed) && confirmed.responseObj) {
-          setAccount(confirmed.responseObj);
-          setStatus("idle");
-          setMessage(null);
-          showStep(3);
+          finishAccount(confirmed.responseObj);
           return;
         }
         reason = firstApiError(confirmed) ?? PAID_BUT_NOT_CONFIRMED;
@@ -132,12 +201,34 @@ export function RegisterPaymentStep({
     fail(reason);
   }
 
-  async function pay() {
+  async function proceed() {
     if (lock.current || !selected) return;
     lock.current = true;
     setStatus("loading");
     setMessage(null);
     try {
+      let promo = appliedPromo;
+      const typed = promoCode.trim();
+      if (
+        typed &&
+        (!promo ||
+          promo.planId !== selected.planId ||
+          promo.code.toUpperCase() !== typed.toUpperCase())
+      ) {
+        promo = await applyPromo(typed, selected);
+        if (!promo) {
+          lock.current = false;
+          setStatus("idle");
+          return;
+        }
+      }
+      if (!typed) promo = null;
+
+      const amount =
+        promo && promo.planId === selected.planId ?
+          Math.max(0, promo.payableAmount)
+        : planAmountOf(selected);
+
       const orderRes = await createRegistrationOrder({
         coachName: name.trim(),
         coachTypeCode: category.trim(),
@@ -145,13 +236,25 @@ export function RegisterPaymentStep({
         email: email.trim(),
         referrerMobile: referrerMobile.trim() || undefined,
         planId: selected.planId,
-        promoCode: promoCode.trim() || undefined,
+        promoCode: promo?.code || undefined,
+        amount,
       });
       const order = orderRes.responseObj;
       if (!isApiSuccess(orderRes) || !order) {
         return fail(firstApiError(orderRes) ?? "Could not start the payment.");
       }
       if (order.error) return fail(order.error);
+      if (order.completedWithoutPayment) {
+        if (order.coachId <= 0 || !order.coachCode) {
+          return fail("The account could not be created. Please try again.");
+        }
+        finishAccount({
+          coachId: order.coachId,
+          coachCode: order.coachCode,
+          uploadToken: order.uploadToken,
+        });
+        return;
+      }
       if (!order.razorpayOrderId || !order.keyId) {
         return fail(
           "Payment could not start right now. Please try again in a moment.",
@@ -214,28 +317,83 @@ export function RegisterPaymentStep({
           fail("Could not load payment checkout. Refresh and try again.")
         }
       />
+
+      <ol
+        className="mb-5 grid min-w-0 grid-cols-3 gap-1 sm:flex sm:items-center sm:gap-2"
+        aria-label="Registration steps"
+      >
+        <li className="flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row sm:items-center sm:gap-2 sm:text-left">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#1b4332] text-xs font-bold text-white">
+            <span aria-hidden>✓</span>
+          </span>
+          <span className="text-[11px] leading-tight font-semibold text-[#1b4332] sm:truncate sm:text-sm">
+            Register
+          </span>
+        </li>
+        <li
+          className="hidden h-px min-w-3 flex-1 bg-[#1b4332]/25 sm:block"
+          aria-hidden
+        />
+        <li className="flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row sm:items-center sm:gap-2 sm:text-left">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#e8a317] text-xs font-bold text-white">
+            2
+          </span>
+          <span className="text-[11px] leading-tight font-semibold text-[#2c1810] sm:truncate sm:text-sm">
+            <span className="sm:hidden">Plan & Pay</span>
+            <span className="hidden sm:inline">Choose Plan & Pay</span>
+          </span>
+        </li>
+        <li
+          className="hidden h-px min-w-3 flex-1 bg-[#eadfce] sm:block"
+          aria-hidden
+        />
+        <li className="flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row sm:items-center sm:gap-2 sm:text-left">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#f3ebe1] text-xs font-bold text-[#8a7464]">
+            3
+          </span>
+          <span className="text-[11px] leading-tight font-semibold text-[#8a7464] sm:truncate sm:text-sm">
+            Get Started
+          </span>
+        </li>
+      </ol>
+
       <div className="rg-section-head">
         <div className="rg-sh-icon rg-sh-gold">
           <i className="fas fa-credit-card" />
         </div>
         <div>
           <h2>Choose a Plan & Pay</h2>
-          <p>Your account is created as soon as the payment goes through</p>
+          <p>Select a subscription plan that works best for you.</p>
         </div>
       </div>
 
       <div className="min-w-0 space-y-6">
-        <PlanPicker
+        <RegisterPlanPicker
           plans={catalogPlans}
           selected={selected}
-          quote={quote}
-          promo={suggestedPromo}
           promoCode={promoCode}
+          appliedPromo={appliedPromo}
+          promoError={promoError}
+          promoBusy={promoBusy}
           busy={busy || paid}
-          onPlanId={setPlanId}
+          onPlanId={(id) => void selectPlan(id)}
           onPromoCode={(code) => {
-            promoTouched.current = true;
             setPromoCode(code);
+            setPromoError(null);
+            if (
+              appliedPromo &&
+              code.trim().toUpperCase() !== appliedPromo.code.toUpperCase()
+            ) {
+              setAppliedPromo(null);
+            }
+          }}
+          onApplyPromo={() => {
+            if (selected) void applyPromo(promoCode, selected);
+          }}
+          onClearPromo={() => {
+            setAppliedPromo(null);
+            setPromoCode("");
+            setPromoError(null);
           }}
         />
         {message ?
@@ -245,7 +403,7 @@ export function RegisterPaymentStep({
         : null}
       </div>
 
-      <div className="rg-nav">
+      <div className="rg-nav rg-nav-pay">
         <button
           type="button"
           className="btn rg-btn-back"
@@ -257,16 +415,15 @@ export function RegisterPaymentStep({
         <button
           type="button"
           className="btn rg-btn-submit"
-          disabled={busy || catalogPlans.length === 0}
+          disabled={busy || promoBusy || catalogPlans.length === 0}
           aria-busy={busy}
-          onClick={() => void (paid ? confirm() : pay())}
+          onClick={() => void (paid ? confirm() : proceed())}
         >
-          <i className={paid ? "fas fa-sync-alt" : "fas fa-lock"} />{" "}
           {busy ?
             "Please wait…"
           : paid ?
             "Check again"
-          : "Pay & Create Account"}
+          : "Proceed"}
         </button>
       </div>
     </div>

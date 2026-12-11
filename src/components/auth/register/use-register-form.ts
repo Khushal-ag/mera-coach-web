@@ -20,7 +20,6 @@ import {
   validateRegisterImage,
 } from "@/lib/media/image-file";
 
-/** State and actions for the coach registration flow. The step components only render. */
 export function useRegisterForm(
   categories: MasterOption[],
   paymentRequired: boolean,

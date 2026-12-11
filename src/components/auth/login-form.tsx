@@ -197,7 +197,7 @@ export function LoginForm() {
                       type="text"
                       id="lgUsername"
                       name="userName"
-                      placeholder="Enter your email or mobile number"
+                      placeholder="Email or mobile number"
                       autoComplete="username"
                       required
                     />

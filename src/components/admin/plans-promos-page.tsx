@@ -26,7 +26,6 @@ export function PlansPromosPage() {
     [],
   );
 
-  /** Arrow keys / Home / End move between tabs, per the tabs pattern. */
   function onTabKeyDown(event: React.KeyboardEvent) {
     const index = TABS.findIndex((t) => t.id === tab);
     const last = TABS.length - 1;

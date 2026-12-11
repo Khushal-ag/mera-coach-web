@@ -3,6 +3,7 @@ import type {
   CoachCatalogPlan,
   CoachPremiumCatalog,
   CoachPremiumOrder,
+  CoachPremiumQuote,
   CoachSuggestedPromo,
   ConfirmPremiumOrderInput,
   CreatePremiumOrderInput,
@@ -78,6 +79,30 @@ function normalizeOrder(raw: unknown): CoachPremiumOrder | null {
       pick<string | null>(r, "razorpayOrderId", "RazorpayOrderId") ?? null,
     keyId: pick<string | null>(r, "keyId", "KeyId") ?? null,
     error: pick<string | null>(r, "error", "Error") ?? null,
+    completedWithoutPayment: Boolean(
+      pick(r, "completedWithoutPayment", "CompletedWithoutPayment") ?? false,
+    ),
+    coachCode: pick<string | null>(r, "coachCode", "CoachCode") ?? null,
+    uploadToken: pick<string | null>(r, "uploadToken", "UploadToken") ?? null,
+  };
+}
+
+function normalizeQuote(raw: unknown): CoachPremiumQuote | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  return {
+    planId: Number(pick(r, "planId", "PlanId") ?? 0),
+    originalAmount: Number(pick(r, "originalAmount", "OriginalAmount") ?? 0),
+    planDiscountAmount: Number(
+      pick(r, "planDiscountAmount", "PlanDiscountAmount") ?? 0,
+    ),
+    planAmount: Number(pick(r, "planAmount", "PlanAmount") ?? 0),
+    promoCode: pick<string | null>(r, "promoCode", "PromoCode") ?? null,
+    promoDiscountAmount: Number(
+      pick(r, "promoDiscountAmount", "PromoDiscountAmount") ?? 0,
+    ),
+    payableAmount: Number(pick(r, "payableAmount", "PayableAmount") ?? 0),
+    promoApplied: Boolean(pick(r, "promoApplied", "PromoApplied") ?? false),
   };
 }
 
@@ -105,7 +130,7 @@ export async function createPremiumOrder(body: CreatePremiumOrderInput) {
   } satisfies GenericResponse<CoachPremiumOrder>;
 }
 
-/** Registration step 1 of 2: stores the form and opens a Razorpay order. No account exists until the payment is confirmed. */
+/** Registration step 1 of 2: stores the form and opens a Razorpay order. No account exists until the payment is confirmed. When the server payable amount is 0, the account is created here and Razorpay is not used. */
 export async function createRegistrationOrder(body: RegisterOrderInput) {
   const response = await apiFetch<unknown>("/Coach/register-order", {
     method: "POST",
@@ -116,6 +141,21 @@ export async function createRegistrationOrder(body: RegisterOrderInput) {
     ...response,
     responseObj: normalizeOrder(response.responseObj),
   } satisfies GenericResponse<CoachPremiumOrder>;
+}
+
+export async function quoteRegistrationPromo(
+  planId: number,
+  promoCode: string,
+) {
+  const response = await apiFetch<unknown>("/Coach/premium-quote", {
+    method: "POST",
+    body: JSON.stringify({ planId, promoCode }),
+    skipAuth: true,
+  });
+  return {
+    ...response,
+    responseObj: normalizeQuote(response.responseObj),
+  } satisfies GenericResponse<CoachPremiumQuote>;
 }
 
 export async function confirmPremiumOrder(body: ConfirmPremiumOrderInput) {

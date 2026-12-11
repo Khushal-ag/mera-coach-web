@@ -5,16 +5,12 @@ import { useEffect, useId, useRef } from "react";
 /** What the dialog asks: say what will happen, then name the action on the button. */
 export type ConfirmRequest = {
   title: string;
-  /** The consequence, in one or two sentences. */
   message: string;
-  /** Verb on the confirm button, e.g. "Deactivate". */
   confirmLabel: string;
-  /** Label while the action runs, e.g. "Deactivating…". */
   busyLabel?: string;
 };
 
 export type ConfirmDialogProps = {
-  /** The open request, or null when the dialog is closed. */
   request: ConfirmRequest | null;
   /** The confirmed action is running: both buttons are held and Escape/backdrop do nothing. */
   busy: boolean;

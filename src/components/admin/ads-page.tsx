@@ -279,7 +279,6 @@ export function AdsPage() {
     });
   }, [ads, query, scopeFilter, statusFilter, coachFilter]);
 
-  // View order only: active first, then Global before coach-specific, then sort order.
   const orderedAds = useMemo(
     () =>
       [...filteredAds].sort(

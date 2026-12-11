@@ -14,7 +14,6 @@ type Props = {
   ratingText: string;
 };
 
-/** Shown when there are no creatives to show, or they could not be loaded. */
 function PlatformRecognition({ ratingText }: { ratingText: string }) {
   return (
     <div className="cp-sb-widget cp-sb-badge">

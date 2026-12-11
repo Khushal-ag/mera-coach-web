@@ -1,4 +1,3 @@
-/** Plan cards, promo field, and price breakdown inside the Premium checkout card. */
 export function PremiumCheckoutSkeleton() {
   return (
     <div
@@ -56,7 +55,6 @@ function BreakdownRow() {
   );
 }
 
-/** Right column of the Premium page, including the checkout card. */
 export function PremiumPlansSkeleton() {
   return (
     <div

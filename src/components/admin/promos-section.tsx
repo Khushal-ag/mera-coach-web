@@ -202,7 +202,6 @@ export function PromosSection({
   const previewValue = Number(draft.discountValue);
 
   const { current, past } = useMemo(() => {
-    // The offered code first, then the rest by code.
     const rank = (p: AdminPromo) => (p.isSuggested ? 0 : 1);
     const order = (a: AdminPromo, b: AdminPromo) =>
       rank(a) - rank(b) || a.code.localeCompare(b.code);

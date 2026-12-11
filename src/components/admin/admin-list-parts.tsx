@@ -49,7 +49,6 @@ export function AdminToast({ message }: { message: string }) {
   );
 }
 
-/** Page-level load/action error. */
 export function AdminErrorBanner({ message }: { message: string }) {
   return message ?
       <AlertBanner tone="error" className="mb-4">
@@ -83,7 +82,6 @@ export function AdminAddButton({
   );
 }
 
-/** Card with a title bar (and optional count badge / add button) around a list or table. */
 export function AdminListCard({
   icon,
   title,
@@ -118,14 +116,12 @@ export function AdminListCard({
   );
 }
 
-/** Borderless table that fills an `AdminListCard`. The last column is an unlabelled actions column. */
 export function AdminTable({
   columns,
   className,
   children,
 }: {
   columns: string[];
-  /** Static min-width class, e.g. `!min-w-[900px]`. */
   className?: string;
   children: React.ReactNode;
 }) {
@@ -150,7 +146,6 @@ export function AdminTable({
   );
 }
 
-/** Add/edit form card: title bar, body, error banner and the one Save / Cancel row. */
 export function AdminForm({
   title,
   isEditing,
@@ -236,7 +231,6 @@ export function AdminPreviewPanel({
 }: {
   icon: string;
   emptyText: string;
-  /** The preview card, or null while the draft is incomplete. */
   children: React.ReactNode;
 }) {
   return (
@@ -257,7 +251,6 @@ export function AdminPreviewPanel({
   );
 }
 
-/** Full-width divider row that labels a group of rows inside a `clt-table`. */
 export function AdminGroupRow({
   colSpan,
   icon,
@@ -290,7 +283,6 @@ export function AdminGroupRow({
   );
 }
 
-/** Edit + Deactivate/Activate, styled like the Creatives page. */
 export function AdminRowActions({
   label,
   isActive,
@@ -337,7 +329,6 @@ export function AdminRowActions({
   );
 }
 
-/** Checkbox presented as a labelled card, used for form flags. */
 export function AdminToggleField({
   checked,
   onChange,

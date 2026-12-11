@@ -12,7 +12,6 @@ declare global {
 export const RAZORPAY_SCRIPT_URL =
   "https://checkout.razorpay.com/v1/checkout.js";
 
-/** The accent colour of the Checkout window. */
 export const RAZORPAY_THEME = { color: BRAND_COLORS.primary };
 
 /** What Checkout hands back after a payment; the API verifies the signature. */

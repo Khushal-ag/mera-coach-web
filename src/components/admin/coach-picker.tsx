@@ -127,7 +127,6 @@ export function CoachPicker(props: CoachPickerProps) {
     return `${selectedCodes.length} coaches selected`;
   })();
 
-  /** Close after choosing a single coach and return focus to the button. */
   function closeAndRefocus() {
     setOpen(false);
     setQuery("");

@@ -170,7 +170,6 @@ function asRecord(raw: unknown): Record<string, unknown> | null {
     : null;
 }
 
-/** Normalises a list envelope, dropping rows the normaliser rejects. */
 function listOf<T>(
   envelope: GenericResponse<unknown[]>,
   normalize: (raw: unknown) => T | null,
