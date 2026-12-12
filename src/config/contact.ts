@@ -17,7 +17,7 @@ export const CONTACT_WHATSAPP_DISPLAY = "+91 70177 30688";
 
 export const CONTACT_ADDRESS_LINE1 = "Mera Coach HQ,";
 
-export const CONTACT_ADDRESS_LINE2 = "New Delhi, India";
+export const CONTACT_ADDRESS_LINE2 = "Mathura, Uttar Pradesh, India";
 
 export const SUPPORT_HOURS = "Mon–Sat: 9am – 6pm";
 

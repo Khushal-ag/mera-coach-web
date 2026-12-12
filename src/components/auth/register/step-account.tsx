@@ -89,31 +89,6 @@ export function RegisterAccountStep({
           />
         </div>
         <div className="rg-field rg-col-2">
-          <label htmlFor="rgCategory">
-            <i className="fas fa-layer-group" /> Coach Category{" "}
-            <span className="rg-req">*</span>
-          </label>
-          <MenuSelect
-            id="rgCategory"
-            skin="public"
-            className="ui-select"
-            value={category}
-            placeholder="-- Select a category --"
-            invalid={invalid === "rgCategory"}
-            options={[
-              { value: "", label: "-- Select a category --" },
-              ...categories.map((item) => ({
-                value: item.code,
-                label: item.label,
-              })),
-            ]}
-            onChange={(event) => {
-              setCategory(event.target.value);
-              clearInvalid("rgCategory");
-            }}
-          />
-        </div>
-        <div className="rg-field rg-col-2">
           <label htmlFor="rgMobile">
             <i className="fas fa-mobile-alt" /> Mobile Number{" "}
             <span className="rg-req">*</span>
@@ -149,6 +124,31 @@ export function RegisterAccountStep({
             <i className="fas fa-info-circle" /> Password will be sent to this
             email
           </span>
+        </div>
+        <div className="rg-field rg-col-2">
+          <label htmlFor="rgCategory">
+            <i className="fas fa-layer-group" /> Coach Category{" "}
+            <span className="rg-req">*</span>
+          </label>
+          <MenuSelect
+            id="rgCategory"
+            skin="public"
+            className="ui-select"
+            value={category}
+            placeholder="-- Select a category --"
+            invalid={invalid === "rgCategory"}
+            options={[
+              { value: "", label: "-- Select a category --" },
+              ...categories.map((item) => ({
+                value: item.code,
+                label: item.label,
+              })),
+            ]}
+            onChange={(event) => {
+              setCategory(event.target.value);
+              clearInvalid("rgCategory");
+            }}
+          />
         </div>
         <div className="rg-field rg-col-2">
           <label htmlFor="rgReferrerMobile">

@@ -30,7 +30,9 @@ export function useRegisterForm(
   const [invalid, setInvalid] = useState<string | null>(null);
   const [termsShake, setTermsShake] = useState(false);
   const [name, setName] = useState("");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(
+    categories.length === 1 ? categories[0]!.code : "",
+  );
   const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
   const [referrerMobile, setReferrerMobile] = useState("");
